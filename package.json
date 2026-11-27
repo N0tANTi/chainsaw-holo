@@ -1,0 +1,13 @@
+{
+  "name": "chainsaw-holo",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Chainsaw Man Holographic Collector Cards — Real-time WebGL2 SAR/UR & Quicksand Glitter Showcase",
+  "scripts": {
+    "dev": "node scripts/serve.mjs",
+    "start": "node scripts/serve.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
