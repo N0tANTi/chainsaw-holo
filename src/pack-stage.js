@@ -128,6 +128,12 @@ export function createPackStage(root, { audio, onInspectCard, onCardsPulled, get
   const pack = $('#pack');
   const flap = $('#flap');
   const hit = $('#hit');
+  const cordLayer = $('#cord-layer');
+  const cordShadow = $('#cord-shadow');
+  const cordLine = $('#cord-line');
+  const cordHi = $('#cord-hi');
+  const cordRing = $('#cord-ring');
+  const tailHit = $('#tail-hit');
   const ground = $('#ground');
   const again = $('#again');
   const live = $('#live');
@@ -201,6 +207,22 @@ export function createPackStage(root, { audio, onInspectCard, onCardsPulled, get
   const squeeze = new Spring(0, 0.3, 0.45);
   const glow = new Spring(0, 0.5);
   const punch = new Spring(0, 0.20, 0.38);
+  const CORD_ANCHOR = { x: 196, y: 184 };
+  const CORD_REST = { x: 232, y: 149 };
+  const cord = {
+    x: new Spring(0, 0.22, 0.16),
+    y: new Spring(0, 0.22, 0.16),
+    pulling: false,
+    id: null,
+    x0: 0,
+    y0: 0,
+    moved: false,
+    wasDrag: false,
+    tension: 0,
+    lastClick: 0,
+    auto: null,
+  };
+  let sawRip = null;
 
   let anchor = { y: 0, rz: 0, rx: 0, ry: 0, sq: 0 };
   const pointer = { x: innerWidth / 2, y: innerHeight / 2, in: false, touch: false, tap: false };
@@ -657,11 +679,110 @@ export function createPackStage(root, { audio, onInspectCard, onCardsPulled, get
     }
   }
 
+  function emitBladeSparks(intensity = 0.7, count = 4) {
+    if (reduce) return;
+    // Pochita's forehead chainsaw blade tip in pack % coordinates
+    const [bx, by] = toScreen(46, 36, 12);
+    for (let i = 0; i < count; i++) {
+      const ang = rand(-Math.PI * 0.92, -Math.PI * 0.14);
+      const spd = rand(180, 560) * (0.65 + intensity * 0.65);
+      sparks.push({
+        x: bx + rand(-6, 6),
+        y: by + rand(-6, 6),
+        vx: Math.cos(ang) * spd,
+        vy: Math.sin(ang) * spd - 60,
+        life: 0,
+        maxLife: rand(0.22, 0.52),
+        len: rand(10, 26),
+        col: i % 3 === 0 ? '#ffffff' : i % 3 === 1 ? '#ffcf54' : '#ff5a1f',
+        star: Math.random() < 0.34,
+      });
+    }
+    if (intensity > 0.55 && Math.random() < 0.65) {
+      const pts = [[bx, by]];
+      let px = bx;
+      let py = by;
+      const dirA = rand(-Math.PI * 0.85, -Math.PI * 0.15);
+      for (let s = 1; s <= 4; s++) {
+        px += Math.cos(dirA) * rand(12, 24) + rand(-10, 10);
+        py += Math.sin(dirA) * rand(12, 24) + rand(-10, 10);
+        pts.push([px, py]);
+      }
+      bolts.push({ pts, life: 0, maxLife: 0.13, col: '#ff9c38' });
+    }
+  }
+
+  function updateCordVisual() {
+    if (!cordLine || !cordRing) return;
+    const resting = !cord.pulling && !cord.auto && Math.abs(cord.x.x) < 0.6 && Math.abs(cord.y.x) < 0.6;
+    const idleWag = resting && state === 'idle' && !reduce ? Math.sin(t * 2.7) * 2.4 : 0;
+    const hx = CORD_REST.x + cord.x.x + idleWag * 0.45;
+    const hy = CORD_REST.y + cord.y.x + idleWag * 0.85;
+    const pullDist = Math.hypot(cord.x.x, cord.y.x);
+    const stretch = clamp(pullDist / 92, 0, 1);
+
+    // Smoothly straighten curved puppy tail into a taut starter cord as tension rises
+    const midX = (CORD_ANCHOR.x + hx) * 0.5;
+    const midY = (CORD_ANCHOR.y + hy) * 0.5;
+    const restCtrlX = 220;
+    const restCtrlY = 176;
+    const sag = (1 - stretch) * 1;
+    const cx = restCtrlX * sag + midX * (1 - sag);
+    const cy = restCtrlY * sag + (midY + 6 * (1 - stretch)) * (1 - sag);
+    const dPath = `M${CORD_ANCHOR.x} ${CORD_ANCHOR.y} Q${cx.toFixed(1)} ${cy.toFixed(1)} ${hx.toFixed(1)} ${hy.toFixed(1)}`;
+    const dShadow = `M${CORD_ANCHOR.x + 1} ${CORD_ANCHOR.y + 3} Q${(cx + 2).toFixed(1)} ${(cy + 4).toFixed(1)} ${(hx + 2).toFixed(1)} ${(hy + 4).toFixed(1)}`;
+    cordLine.setAttribute('d', dPath);
+    cordHi.setAttribute('d', dPath);
+    cordShadow.setAttribute('d', dShadow);
+
+    // Orient triangular pull-ring naturally along cord direction
+    const rawAng = (Math.atan2(hy - CORD_ANCHOR.y, hx - CORD_ANCHOR.x) * 180) / Math.PI + 90;
+    let deltaAng = rawAng;
+    while (deltaAng > 180) deltaAng -= 360;
+    while (deltaAng < -180) deltaAng += 360;
+    const ringAng = deltaAng * clamp(stretch * 1.45, 0, 1) + idleWag * 2.2;
+    const ringScale = 1 + stretch * 0.14;
+    cordRing.setAttribute('transform', `translate(${hx.toFixed(1)},${hy.toFixed(1)}) rotate(${ringAng.toFixed(1)}) scale(${ringScale.toFixed(3)})`);
+    pack.style.setProperty('--rev', clamp(cord.tension, 0, 1).toFixed(3));
+  }
+
+  function triggerChainsawRip() {
+    if (sawRip || state !== 'idle') return;
+    cord.pulling = false;
+    cord.id = null;
+    cord.auto = null;
+    cord.tension = 1;
+    cord.x.to = 0;
+    cord.y.to = 0;
+    hit.disabled = true;
+    if (tailHit) tailHit.disabled = true;
+    pack.classList.remove('tail-pulling', 'tug');
+    pack.classList.add('saw-revving', 'held', 'hurt');
+
+    audio.sfx?.chainsawRev();
+    if (!reduce) {
+      backdrop.triggerBurstFlash(0.68);
+      punch.v += 2.2;
+      shakeMag = 7.5;
+      const [bx, by] = toScreen(46, 36, 12);
+      spawnBurstRing(bx, by, '#ff6a1f', 175, 16);
+      emitBladeSparks(1.25, 16);
+    }
+
+    tear.dir = 1;
+    startTear();
+    if (reduce) {
+      finishTear(0.3);
+      return;
+    }
+    sawRip = { elapsed: 0, p: 0, spin: 0, cutStart: 0.13, cutDur: 0.41 };
+  }
+
   // Razor-sharp anime Chainsaw Cross-Slash finisher across the torn opening!
-  function spawnCrossSlash(cx, cy, color) {
+  function spawnCrossSlash(cx, cy, color, accent = skin.accent) {
     if (reduce) return;
     slashes.push({ x: cx, y: cy, angle: -0.34, len: Math.min(innerWidth * 0.68, 760), width: 22, life: 0, maxLife: 0.42, col: color });
-    slashes.push({ x: cx, y: cy, angle: 0.24, len: Math.min(innerWidth * 0.52, 580), width: 15, life: -0.04, maxLife: 0.36, col: skin.accent });
+    slashes.push({ x: cx, y: cy, angle: 0.24, len: Math.min(innerWidth * 0.52, 580), width: 15, life: -0.04, maxLife: 0.36, col: accent });
   }
 
   function spawnBurstRing(screenX, screenY, color, maxR = 260, sparkCount = 18) {
@@ -931,31 +1052,50 @@ export function createPackStage(root, { audio, onInspectCard, onCardsPulled, get
     tear.ph.to = -rand(20, 44);
   }
 
-  function openPack() {
+  function openPack(opts = {}) {
     if (drag && hit.hasPointerCapture(drag.id)) hit.releasePointerCapture(drag.id);
+    if (cord.pulling && tailHit?.hasPointerCapture(cord.id)) tailHit.releasePointerCapture(cord.id);
     state = 'open';
     openedAt = t;
     drag = null;
+    sawRip = null;
+    cord.pulling = false;
+    cord.auto = null;
+    cord.x.to = cord.y.to = 0;
+    cord.tension = 0;
     tear.p.x = tear.p.to = 1;
     clips(1);
     hit.disabled = true;
+    if (tailHit) tailHit.disabled = true;
+    pack.classList.remove('tail-pulling', 'saw-revving');
     P.rx.set(0.3);
     P.ry.set(0.3);
     P.rx.to = P.ry.to = 0;
 
     if (reduce) {
       pack.style.visibility = flow.style.visibility = 'hidden';
+      if (cordLayer) cordLayer.style.visibility = 'hidden';
       flap.className = 'flap';
     } else {
-      fly = { x: 0, y: 0, vx: tear.dir * 280, vy: -2050, th: tear.th.x, vth: 580, ph: tear.ph.x, vph: -350 };
-      P.y.v += 360;
-      P.rz.v -= tear.dir * 46;
-      punch.v += 2.6;
-      shakeMag = 9;
+      const chainsaw = Boolean(opts.chainsaw);
+      fly = {
+        x: 0,
+        y: 0,
+        vx: tear.dir * (chainsaw ? 440 : 280),
+        vy: chainsaw ? -2450 : -2050,
+        th: tear.th.x,
+        vth: chainsaw ? 820 : 580,
+        ph: tear.ph.x,
+        vph: chainsaw ? -520 : -350,
+      };
+      P.y.v += chainsaw ? 460 : 360;
+      P.rz.v -= tear.dir * (chainsaw ? 62 : 46);
+      punch.v += chainsaw ? 3.2 : 2.6;
+      shakeMag = chainsaw ? 12 : 9;
       backdrop.triggerBurstFlash(1.0);
       const [mx, my] = toScreen(50, TEAR, 8);
-      spawnCrossSlash(mx, my, skin.hex);
-      spawnBurstRing(mx, my, skin.hex, 360, 32);
+      spawnCrossSlash(mx, my, chainsaw ? '#ff461a' : skin.hex, chainsaw ? '#ffcf54' : skin.accent);
+      spawnBurstRing(mx, my, chainsaw ? '#ff641c' : skin.hex, chainsaw ? 420 : 360, chainsaw ? 42 : 32);
       burstConfetti();
     }
     spawnCards();
@@ -996,7 +1136,9 @@ export function createPackStage(root, { audio, onInspectCard, onCardsPulled, get
     flap.style.transform = '';
     rays.style.cssText = '';
     pack.style.visibility = flow.style.visibility = '';
-    pack.classList.remove('held', 'hurt', 'tug');
+    if (cordLayer) cordLayer.style.visibility = '';
+    pack.classList.remove('held', 'hurt', 'tug', 'tail-pulling', 'saw-revving');
+    pack.style.setProperty('--rev', '0');
     scene.classList.remove('flat');
 
     sproutFlow();
@@ -1005,11 +1147,20 @@ export function createPackStage(root, { audio, onInspectCard, onCardsPulled, get
       audio.sfx?.arrive();
     }
     hit.disabled = false;
-    fall = fly = drag = null;
+    if (tailHit) tailHit.disabled = false;
+    fall = fly = drag = sawRip = null;
+    cord.pulling = false;
+    cord.id = null;
+    cord.moved = false;
+    cord.wasDrag = false;
+    cord.tension = 0;
+    cord.lastClick = 0;
+    cord.auto = null;
     spreadAt = 0;
     tear.last = 0;
     tear.dir = 1;
-    for (const s of [tear.p, tear.th, tear.ph, squeeze, glow, punch, ...Object.values(P)]) s.x = s.to = s.v = 0;
+    for (const s of [tear.p, tear.th, tear.ph, squeeze, glow, punch, cord.x, cord.y, ...Object.values(P)]) s.x = s.to = s.v = 0;
+    updateCordVisual();
     for (const s of Object.values(P)) s.set(0.7, 0.28);
     if (!reduce) {
       P.x.x = innerWidth * 0.62;
@@ -1082,12 +1233,122 @@ export function createPackStage(root, { audio, onInspectCard, onCardsPulled, get
 
   hit.addEventListener('click', (e) => {
     if (wasDrag && e.detail) return (wasDrag = false);
-    if (state !== 'idle') return;
+    if (state !== 'idle' || sawRip) return;
     viaKey = e.detail === 0;
     if (!tear.p.to) tear.dir = Math.random() < 0.5 ? -1 : 1;
     startTear();
     finishTear(tear.p.to ? 0.18 : 0.55);
   });
+
+  // Interactive Pochita Starter Pull-Cord Tail -> Chainsaw Ignition & Top Saw-Rip!
+  if (tailHit) {
+    tailHit.addEventListener('pointerdown', (e) => {
+      e.stopPropagation();
+      viaKey = false;
+      if (e.button || cord.pulling || drag || sawRip) return;
+      if (state === 'enter') {
+        clearTimeout(settle);
+        state = 'idle';
+        squeeze.v -= 5;
+        for (const s of Object.values(P)) s.set(0.28, 0.25);
+      }
+      if (state !== 'idle') return;
+      audio.sfx?.grab();
+      audio.sfx?.eep();
+      cord.pulling = true;
+      cord.id = e.pointerId;
+      cord.x0 = e.clientX;
+      cord.y0 = e.clientY;
+      cord.moved = false;
+      cord.tension = 0;
+      cord.lastClick = 0;
+      cord.auto = null;
+      pack.classList.add('tail-pulling', 'held', 'hurt');
+    });
+
+    const onCordMove = (e) => {
+      if (!cord.pulling || e.pointerId !== cord.id || state !== 'idle' || sawRip) return;
+      if (e.pointerType === 'mouse' && !e.buttons) return releaseCord(e);
+      const dxPx = e.clientX - cord.x0;
+      const dyPx = e.clientY - cord.y0;
+      if (!cord.moved && Math.hypot(dxPx, dyPx) < 5) return;
+      cord.moved = true;
+
+      // Convert CSS pixels to Pochita's 260x260 SVG coordinate space with rubbery pull resistance
+      const orbPx = Math.max(120, PW * 0.86);
+      const scale = 260 / orbPx;
+      let sx = dxPx * scale;
+      let sy = dyPx * scale;
+      if (sx < -16) sx = -16 + (sx + 16) * 0.2;
+      const dist = Math.hypot(sx, sy);
+      const maxPull = 152;
+      const softDist = dist > 0 ? maxPull * (1 - 1 / (1 + dist / 135)) : 0;
+      const ratio = dist > 0 ? softDist / dist : 0;
+      cord.x.to = sx * ratio;
+      cord.y.to = sy * ratio;
+
+      const u = clamp(softDist / 106, 0, 1);
+      cord.tension = u;
+
+      // Crisp mechanical ratchet clicks + forehead chainsaw spark bursts as cord extends!
+      if (u - cord.lastClick >= 0.13) {
+        cord.lastClick = u;
+        audio.sfx?.cordClick(u);
+        P.rz.v += 42 + u * 55;
+        P.x.v += 36;
+        emitBladeSparks(0.35 + u * 0.75, u > 0.55 ? 5 : 2);
+      }
+
+      // Full-strength yank ignites immediately!
+      if (u >= 0.94) {
+        triggerChainsawRip();
+      }
+    };
+
+    const releaseCord = (e) => {
+      if (!cord.pulling || (e?.pointerId !== undefined && e.pointerId !== cord.id)) return;
+      const wasMoved = cord.moved;
+      const peakTension = cord.tension;
+      cord.wasDrag = wasMoved;
+      cord.pulling = false;
+      cord.id = null;
+      if (sawRip || state !== 'idle') return;
+      if (!wasMoved) {
+        pack.classList.remove('tail-pulling', 'held', 'hurt');
+        cord.x.to = 0;
+        cord.y.to = 0;
+        cord.tension = 0;
+        return;
+      }
+      if (peakTension >= 0.62) {
+        triggerChainsawRip();
+      } else {
+        // Cute half-pull misfire: cord zips back and Pochita breathes a sigh of relief!
+        cord.x.to = 0;
+        cord.y.to = 0;
+        cord.tension = 0;
+        audio.sfx?.cordRecoil();
+        P.rz.v -= 68;
+        pack.classList.remove('tail-pulling', 'held', 'hurt');
+      }
+    };
+
+    window.addEventListener('pointermove', onCordMove);
+    window.addEventListener('pointerup', releaseCord);
+    window.addEventListener('pointercancel', releaseCord);
+    window.addEventListener('blur', releaseCord);
+
+    // Single tap / click / keyboard Enter on Pochita's tail runs a crisp auto-tug -> Chainsaw Rip!
+    tailHit.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (cord.wasDrag && e.detail) return (cord.wasDrag = false);
+      if (state !== 'idle' || sawRip || cord.pulling || cord.auto) return;
+      viaKey = e.detail === 0;
+      audio.sfx?.eep();
+      pack.classList.add('tail-pulling', 'held', 'hurt');
+      cord.auto = { elapsed: 0, dur: 0.34, lastClick: 0 };
+    });
+  }
 
   again.addEventListener('click', () => {
     audio.sfx?.tick();
@@ -1154,13 +1415,34 @@ export function createPackStage(root, { audio, onInspectCard, onCardsPulled, get
     const ny = pointer.in ? clamp((pointer.y / innerHeight) * 2 - 1, -1, 1) : 0;
 
     if (state === 'enter' || state === 'idle') {
-      const hold = drag?.moved ? 0.25 : 1;
+      // Single-click / keyboard auto-tug sequence on Pochita's pull-cord tail
+      if (cord.auto && state === 'idle' && !sawRip) {
+        cord.auto.elapsed += dt;
+        const u = clamp(cord.auto.elapsed / cord.auto.dur, 0, 1);
+        const pullEase = 1 - (1 - u) ** 2.2;
+        cord.x.to = 112 * pullEase;
+        cord.y.to = 18 * pullEase;
+        cord.tension = pullEase;
+        if (pullEase - cord.auto.lastClick >= 0.17) {
+          cord.auto.lastClick = pullEase;
+          audio.sfx?.cordClick(pullEase);
+          P.rz.v += 52;
+          emitBladeSparks(0.5 + pullEase * 0.65, 4);
+        }
+        if (u >= 1) triggerChainsawRip();
+      }
+
+      const hold = drag?.moved || cord.pulling || cord.auto || sawRip ? 0.25 : 1;
       const tilt = hold * (reduce ? 0.5 : 1);
-      P.y.to = Math.sin(t * 1.4) * 7 * motion + tug;
-      P.ry.to = nx * 22 * tilt;
+      const cordLeanX = (cord.pulling || cord.auto ? cord.x.x * 0.22 : 0) * motion;
+      const cordLeanY = (cord.pulling || cord.auto ? cord.y.x * 0.14 : 0) * motion;
+      const cordRoll = (cord.pulling || cord.auto ? cord.tension * 7.5 : 0) * motion;
+      P.x.to = cordLeanX;
+      P.y.to = Math.sin(t * 1.4) * 7 * motion + tug + cordLeanY;
+      P.ry.to = nx * 22 * tilt + (cord.pulling || cord.auto ? cord.tension * 14 : 0);
       P.rx.to = -ny * 16 * tilt - squeeze.x * 6;
-      P.rz.to = Math.sin(t * 0.9) * 1.6 * motion - (held && tear.p.x > 0 ? tear.dir * tear.p.x * 3 : 0);
-      if (state === 'idle' && !drag && tear.p.to < 1 && motion && t > nudgeAt) {
+      P.rz.to = Math.sin(t * 0.9) * 1.6 * motion + cordRoll - (held && tear.p.x > 0 ? tear.dir * tear.p.x * 3 : 0);
+      if (state === 'idle' && !drag && !cord.pulling && !cord.auto && !sawRip && tear.p.to < 1 && motion && t > nudgeAt) {
         P.rz.v += (Math.random() < 0.5 ? -1 : 1) * 70;
         if (tear.p.to) tear.th.v += 120;
         nudgeAt = t + rand(4, 7);
@@ -1189,6 +1471,8 @@ export function createPackStage(root, { audio, onInspectCard, onCardsPulled, get
       squeeze,
       glow,
       punch,
+      cord.x,
+      cord.y,
       ...ribbons.map((b) => b.g),
       ...cards.flatMap((c) => Object.values(c.p)),
     ];
@@ -1196,11 +1480,64 @@ export function createPackStage(root, { audio, onInspectCard, onCardsPulled, get
     const h = dt / n;
     for (let i = 0; i < n; i++) for (const s of springs) s.step(h);
 
+    // Update Pochita's live spring pull-cord tail SVG
+    updateCordVisual();
+
+    // High-speed Chainsaw Top-Seal Rip driven by pulling Pochita's starter tail!
+    if (sawRip && state === 'idle') {
+      sawRip.elapsed += dt;
+      sawRip.spin += dt * 46;
+      if (sawRip.elapsed < sawRip.cutStart) {
+        // Pre-cut high-RPM revving burst right on Pochita's forehead blade
+        shakeMag = Math.max(shakeMag, 4.2);
+        if (Math.random() < 0.72) emitBladeSparks(1.1, 3);
+      } else {
+        const u = clamp((sawRip.elapsed - sawRip.cutStart) / sawRip.cutDur, 0, 1);
+        const p = clamp(u * u * (1.85 - 0.85 * u), 0.01, 1);
+        sawRip.p = p;
+        tear.p.x = tear.p.to = p;
+        tear.th.to = 12 + p * 26;
+        tear.ph.to = -(18 + p * 34);
+        shakeMag = Math.max(shakeMag, 4.8 + p * 4.5);
+
+        // Dense molten chainsaw spark jet + electric arcs from the roaring saw head!
+        const xt = p * 100;
+        const [sx, sy] = toScreen(xt, yAt(xt), 12);
+        for (let i = 0; i < 6; i++) {
+          const ang = rand(-Math.PI * 0.96, -Math.PI * 0.24);
+          const spd = rand(280, 820);
+          sparks.push({
+            x: sx + rand(-4, 4),
+            y: sy + rand(-4, 4),
+            vx: Math.cos(ang) * spd - rand(80, 240),
+            vy: Math.sin(ang) * spd - 90,
+            life: 0,
+            maxLife: rand(0.22, 0.56),
+            len: rand(14, 34),
+            col: i % 3 === 0 ? '#ffffff' : i % 3 === 1 ? '#ffcf54' : '#ff4d1a',
+            star: i === 0,
+          });
+        }
+        if (Math.random() < 0.72) {
+          const pts = [[sx, sy]];
+          let bx = sx;
+          let by = sy;
+          const dirA = rand(-Math.PI * 0.9, -Math.PI * 0.15);
+          for (let s = 1; s <= 4; s++) {
+            bx += Math.cos(dirA) * rand(14, 28) + rand(-12, 12);
+            by += Math.sin(dirA) * rand(14, 28) + rand(-12, 12);
+            pts.push([bx, by]);
+          }
+          bolts.push({ pts, life: 0, maxLife: 0.12, col: '#ffae38' });
+        }
+      }
+    }
+
     if (state === 'idle' && tear.p.x > 0) {
       const p = Math.min(1, tear.p.x);
       const dp = p - tear.last;
       tear.last = p;
-      audio.sfx?.rip(dp > 0 ? (dp / Math.max(dt, 0.004) / 4) ** 0.6 : 0);
+      if (!sawRip) audio.sfx?.rip(dp > 0 ? (dp / Math.max(dt, 0.004) / 4) ** 0.6 : 0);
       if (dp > 0 && motion) {
         P.rz.v += rand(-1, 1) * Math.min(dp, 0.02) * 900;
         P.y.v += dp * 420;
@@ -1208,14 +1545,14 @@ export function createPackStage(root, { audio, onInspectCard, onCardsPulled, get
         squeeze.v += dp * 20;
         for (const b of ribbons) if (b.on) b.g.v += dp * 6;
         const xt = tear.dir > 0 ? p * 100 : 100 - p * 100;
-        if (dp > 0.007 || Math.random() < 0.48) {
+        if (!sawRip && (dp > 0.007 || Math.random() < 0.48)) {
           emitTearSparks(xt, yAt(xt), dp > 0.04 ? 5 : 2);
         }
       }
       if (dp > 0 || Math.abs(tear.p.v) > 0.001) clips(p);
-      const draft = drag ? 0 : motion * (Math.sin(t * 5.3) + Math.sin(t * 8.7) * 0.5);
+      const draft = drag || sawRip ? 0 : motion * (Math.sin(t * 5.3) + Math.sin(t * 8.7) * 0.5);
       flap.style.transform = `rotateZ(${(tear.th.x + draft) * tear.dir}deg) rotateX(${tear.ph.x + draft * 1.5}deg)`;
-      if (p > 0.985 && tear.p.to >= 1) openPack();
+      if (p > 0.985 && tear.p.to >= 1) openPack({ chainsaw: Boolean(sawRip) });
     }
 
     // Damped kinetic stage punch + subtle impact shake
@@ -1231,12 +1568,12 @@ export function createPackStage(root, { audio, onInspectCard, onCardsPulled, get
     backdrop.render(dt, t, {
       nx,
       ny,
-      tearProgress: state === 'idle' ? clamp(tear.p.x, 0, 1) : 0,
+      tearProgress: state === 'idle' ? clamp(Math.max(tear.p.x, cord.tension * 0.88, sawRip ? 0.92 : 0), 0, 1) : 0,
       spread: state === 'spread',
       reduce,
     });
 
-    glow.to = (state === 'idle' && tear.p.x > 0) || ((state === 'open' || state === 'spread') && !reduce && !drained) ? 1 : 0;
+    glow.to = (state === 'idle' && (tear.p.x > 0 || sawRip)) || ((state === 'open' || state === 'spread') && !reduce && !drained) ? 1 : 0;
     if (glow.x > 0.003 || glow.to) {
       rays.style.opacity = glow.x.toFixed(3);
       pourFlow(dt);
@@ -1386,6 +1723,73 @@ export function createPackStage(root, { audio, onInspectCard, onCardsPulled, get
     const ox = innerWidth / 2;
     const oy = innerHeight * 0.4;
     const R = Math.PI / 180;
+
+    // 0. Blazing High-RPM Chainsaw Saw-Head + Molten Cut Seam along top seal!
+    if (sawRip && sawRip.p > 0 && state === 'idle' && !reduce) {
+      const xt = sawRip.p * 100;
+      const [x0, y0] = toScreen(0, yAt(0), 11);
+      const [sx, sy] = toScreen(xt, yAt(xt), 12);
+
+      // Molten hot glowing cut seam trailing behind the saw teeth
+      fxc.setTransform(1, 0, 0, 1, 0, 0);
+      fxc.save();
+      fxc.lineCap = 'round';
+      fxc.strokeStyle = 'rgba(255, 86, 24, 0.72)';
+      fxc.lineWidth = 10 * D;
+      fxc.beginPath();
+      fxc.moveTo(x0 * D, y0 * D);
+      for (let k = 1; k <= 8; k++) {
+        const kx = (xt * k) / 8;
+        const [px, py] = toScreen(kx, yAt(kx), 11);
+        fxc.lineTo(px * D, py * D);
+      }
+      fxc.stroke();
+      fxc.strokeStyle = '#fff4c8';
+      fxc.lineWidth = 3.2 * D;
+      fxc.stroke();
+
+      // Spinning Chainsaw Saw-Disc / Molten Blade Tip ripping through the foil!
+      fxc.translate(sx * D, sy * D);
+      // Outer orange-gold blaze halo
+      const halo = fxc.createRadialGradient(0, 0, 2 * D, 0, 0, 38 * D);
+      halo.addColorStop(0, 'rgba(255, 255, 240, 0.96)');
+      halo.addColorStop(0.32, 'rgba(255, 198, 66, 0.85)');
+      halo.addColorStop(0.68, 'rgba(255, 72, 24, 0.42)');
+      halo.addColorStop(1, 'rgba(255, 40, 16, 0)');
+      fxc.fillStyle = halo;
+      fxc.beginPath();
+      fxc.arc(0, 0, 38 * D, 0, Math.PI * 2);
+      fxc.fill();
+
+      // Rotating serrated steel teeth ring (motion-blurred chainsaw sprocket!)
+      fxc.rotate(sawRip.spin);
+      const teeth = 12;
+      const rOut = 24 * D;
+      const rIn = 14.5 * D;
+      fxc.fillStyle = '#2d323d';
+      fxc.strokeStyle = '#ffcf54';
+      fxc.lineWidth = 1.8 * D;
+      fxc.beginPath();
+      for (let i = 0; i < teeth * 2; i++) {
+        const a = (i / (teeth * 2)) * Math.PI * 2;
+        const rr = i % 2 === 0 ? rOut : rIn;
+        const tx = Math.cos(a) * rr;
+        const ty = Math.sin(a) * rr;
+        if (i === 0) fxc.moveTo(tx, ty);
+        else fxc.lineTo(tx, ty);
+      }
+      fxc.closePath();
+      fxc.fill();
+      fxc.stroke();
+
+      // Glowing white-hot inner steel hub
+      fxc.fillStyle = '#ffffff';
+      fxc.beginPath();
+      fxc.arc(0, 0, 8.5 * D, 0, Math.PI * 2);
+      fxc.fill();
+      fxc.restore();
+      fxUsed = true;
+    }
 
     // 1. Anime Chainsaw Cross-Slash Blades (斩击光刃)
     slashes = slashes.filter((sl) => {
@@ -1548,7 +1952,7 @@ export function createPackStage(root, { audio, onInspectCard, onCardsPulled, get
 
     calm =
       (state === 'spread' && !bits.length && !sparks.length && !rings.length && !slashes.length && !cards.some((c) => c.up || t < c.landAt + 1)) ||
-      (state === 'idle' && !drag && !tear.p.x && !sparks.length && !bolts.length);
+      (state === 'idle' && !drag && !cord.pulling && !cord.auto && !sawRip && !tear.p.x && !sparks.length && !bolts.length);
     rafId = requestAnimationFrame(frame);
   }
 

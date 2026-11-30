@@ -5,3 +5,8 @@ node_modules/
 __pycache__/
 *.pyc
 .vscode/
+.tmp_rec*
+chainsaw-holo-showcase*.mp4
+chainsaw-holo-showcase-raw*
+showcase_raw*
+showcase_bgm.wav

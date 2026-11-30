@@ -201,7 +201,7 @@ i { font-style: normal; }
   perspective-origin: 50% 40%;
 }
 
-.hit, .card { pointer-events: auto; }
+.hit, .card, .tail-hit { pointer-events: auto; }
 
 .pack, .card {
   position: absolute;
@@ -520,16 +520,121 @@ i { font-style: normal; }
 .held .ouch { opacity: 1; scale: 1; }
 .hurt .drip { opacity: 1; scale: 1; translate: 0 0; }
 .tug .orb { scale: .95 1.07; }
-.tug .po-tail { transform: rotate(-16deg); }
+
+/* Interactive Unclipped Pochita Starter Pull-Cord Layer */
+.cord-layer {
+  position: absolute;
+  left: 7%;
+  width: 86%;
+  top: 27%;
+  aspect-ratio: 1;
+  transform: translateZ(calc(var(--d) / 2 + 6px));
+  z-index: 6;
+  overflow: visible;
+  pointer-events: none;
+  backface-visibility: hidden;
+  transition: opacity .15s ease;
+}
+
+.cord-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.cord-ring-glow {
+  filter: drop-shadow(0 0 6px rgba(255, 198, 74, 0.9));
+  transition: opacity .16s ease;
+}
+
+.tail-hit {
+  position: absolute;
+  left: 77%;
+  top: 42%;
+  width: 26%;
+  height: 28%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  appearance: none;
+  cursor: grab;
+  touch-action: none;
+}
+.tail-hit:focus-visible { outline: 2px solid #ffcf54; outline-offset: 4px; }
+.tail-pulling .tail-hit { cursor: grabbing; }
+
+/* Subtle idle pulse on Pochita's pull-ring so users notice it's interactive (zero text!) */
+.pack:not(.held):not(.tail-pulling):not(.saw-revving) #cord-ring {
+  animation: ringIdle 2.4s ease-in-out infinite;
+}
+@keyframes ringIdle {
+  0%, 72%, 100% { filter: drop-shadow(0 0 0px transparent); }
+  84% { filter: drop-shadow(0 0 5px rgba(255, 212, 92, 0.72)); }
+}
+
+.pack.tail-pulling .cord-ring-glow,
+.pack:has(.tail-hit:hover) .cord-ring-glow {
+  opacity: 0.78;
+}
+.pack.tail-pulling .cord-ring-stroke {
+  stroke: #24120c;
+}
+
+/* Pochita Forehead Chainsaw Blade Ignition & High-RPM Revving */
+.po-blade {
+  transform-origin: 124px 86px;
+}
+.po-blade-heat {
+  filter: drop-shadow(0 0 8px #ff5a1f);
+  transition: opacity .14s ease;
+}
+.tail-pulling .po-blade-heat {
+  opacity: calc(var(--rev, 0) * 0.85);
+}
+.tail-pulling .po-blade {
+  animation: bladeJitter 65ms steps(2) infinite;
+}
+.saw-revving .orb {
+  scale: 1.09 .9;
+  animation: sawShake 42ms steps(2) infinite;
+}
+.saw-revving .po-blade {
+  animation: bladeRev 34ms steps(2) infinite;
+}
+.saw-revving .po-blade-heat {
+  opacity: 1;
+  stroke: #ffcf54;
+}
+.saw-revving .po-teeth {
+  fill: #ff9c42;
+}
 
 @keyframes tremble {
   50% { translate: 1.3px -.9px; }
 }
+@keyframes bladeJitter {
+  0% { transform: translate(-0.8px, -0.6px) rotate(-1deg); }
+  50% { transform: translate(0.9px, 0.5px) rotate(1.2deg); }
+}
+@keyframes bladeRev {
+  0% { transform: translate(-2px, -1.6px) scale(1.04) rotate(-2.2deg); }
+  50% { transform: translate(2.1px, 1.2px) scale(1.07) rotate(2.4deg); }
+}
+@keyframes sawShake {
+  0% { translate: -2.2px -1.4px; }
+  50% { translate: 2.2px 1.2px; }
+}
 
 @media (hover: hover) and (pointer: fine) {
-  .pack:has(.hit:hover) .pupil { scale: 1.06; }
-  .pack:has(.hit:hover) .smile { scale: 1.1; }
-  .pack:has(.hit:hover) .po-tail { transform: rotate(12deg); }
+  .pack:has(.hit:hover) .pupil,
+  .pack:has(.tail-hit:hover) .pupil { scale: 1.08; }
+  .pack:has(.hit:hover) .smile,
+  .pack:has(.tail-hit:hover) .smile { scale: 1.12; }
 }
 
 /* Pack back */

@@ -225,6 +225,76 @@ function buildVoices(ctx, handheld = false) {
     boing(at = now()) {
       coo(340, [[0, 0.8], [0.05, 1.6], [0.12, 0.85], [0.2, 1.25], [0.3, 1]], { at, gain: 0.11, send: 0.2 });
     },
+    // Pochita starter-cord ratchet click as user pulls tail outward (rising tension pitch!)
+    cordClick(u = 0.5, at = now()) {
+      const f = 540 + clamp(u, 0, 1) * 580;
+      air({ at, from: f * 2.2, to: f * 0.9, Q: 2.2, gain: 0.12, attack: 0.001, dur: 0.032 });
+      coo(f, [[0, 1.18], [0.025, 0.72]], { at, gain: 0.07, wave: 'sawtooth', attack: 0.002, send: 0.08 });
+    },
+    // Cord snaps back without igniting (cute misfire zip + Pochita sigh!)
+    cordRecoil(at = now()) {
+      for (let i = 0; i < 4; i++) {
+        air({ at: at + i * 0.022, from: 2100 - i * 260, to: 800, Q: 1.6, gain: 0.075, attack: 0.001, dur: 0.024 });
+      }
+      coo(680, [[0, 1.0], [0.18, 0.56]], { at: at + 0.05, gain: 0.05, send: 0.35 });
+      air({ at: at + 0.07, from: 1400, to: 620, Q: 0.6, gain: 0.03, attack: 0.02, dur: 0.24 });
+    },
+    // Full 2-stroke Chainsaw ignition & high-RPM top saw-rip roar!
+    chainsawRev(at = now()) {
+      // Zip-back cord snap
+      air({ at, from: 3200, to: 1100, Q: 1.4, gain: 0.14, attack: 0.002, dur: 0.065 });
+      // Aggressive 2-stroke engine growl ramping into screaming chainsaw buzz
+      const engine = ctx.createOscillator();
+      const sub = ctx.createOscillator();
+      const lfo = ctx.createOscillator();
+      const lfoGain = ctx.createGain();
+      const filt = ctx.createBiquadFilter();
+      const g = ctx.createGain();
+      engine.type = 'sawtooth';
+      sub.type = 'square';
+      lfo.type = 'triangle';
+      engine.frequency.setValueAtTime(52, at + 0.02);
+      engine.frequency.exponentialRampToValueAtTime(118, at + 0.14);
+      engine.frequency.exponentialRampToValueAtTime(248, at + 0.44);
+      engine.frequency.exponentialRampToValueAtTime(185, at + 0.58);
+      sub.frequency.setValueAtTime(26, at + 0.02);
+      sub.frequency.exponentialRampToValueAtTime(124, at + 0.44);
+      lfo.frequency.setValueAtTime(22, at + 0.02);
+      lfo.frequency.linearRampToValueAtTime(64, at + 0.44);
+      lfoGain.gain.value = 18;
+      lfo.connect(lfoGain).connect(engine.frequency);
+      filt.type = 'bandpass';
+      filt.Q.value = 1.4;
+      filt.frequency.setValueAtTime(420, at + 0.02);
+      filt.frequency.exponentialRampToValueAtTime(2900, at + 0.44);
+      g.gain.setValueAtTime(0.0001, at + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.22, at + 0.08);
+      g.gain.setValueAtTime(0.24, at + 0.42);
+      g.gain.exponentialRampToValueAtTime(0.0001, at + 0.62);
+      engine.connect(filt);
+      sub.connect(filt);
+      filt.connect(g);
+      out(g, 0.24);
+      engine.start(at + 0.02);
+      sub.start(at + 0.02);
+      lfo.start(at + 0.02);
+      engine.stop(at + 0.64);
+      sub.stop(at + 0.64);
+      lfo.stop(at + 0.64);
+      // High-speed metallic foil-sawing hiss sweeping left-to-right across the top seal!
+      air({
+        at: at + 0.12,
+        buffer: foil,
+        from: 2400,
+        to: 5400,
+        Q: 0.75,
+        gain: 0.24,
+        attack: 0.03,
+        dur: 0.42,
+        send: 0.22,
+        pan: [-0.7, 0.7],
+      });
+    },
     // Pack rips completely open: foil snap + starter-cord rev zip + prism burst
     pop(flies, at = now()) {
       air({ at, from: 5200, to: 1800, Q: 0.9, gain: 0.15, attack: 0.002, dur: 0.1 });

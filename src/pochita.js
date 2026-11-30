@@ -46,14 +46,7 @@ export function createPochitaMarkup() {
         </radialGradient>
       </defs>
 
-      <!-- Triangular Starter Pull-Cord Tail (right side, wags on hover!) -->
-      <g class="po-tail">
-        <path d="M196 184 C216 182, 229 169, 232 150"
-              fill="none" stroke="#1c1514" stroke-width="5.2" stroke-linecap="round"/>
-        <path d="M232 149 L221 134 C220 132, 222 130, 225 130 L244 132 C247 132, 248 135, 246 137 L232 149 Z"
-              fill="none" stroke="#1c1514" stroke-width="4.8" stroke-linejoin="round"/>
-        <path d="M225 134 L242 135.5" fill="none" stroke="#7d8799" stroke-width="1.6" stroke-linecap="round" opacity="0.65"/>
-      </g>
+      <!-- Interactive pull-cord tail is rendered in unclipped .cord-layer above Pochita's hip -->
 
       <!-- Thick Angular Matte-Black Chainsaw Rear Handlebar (iconic silhouette!) -->
       <g>
@@ -65,19 +58,24 @@ export function createPochitaMarkup() {
       </g>
 
       <!-- Wide Rounded-Paddle Chainsaw Blade emerging from upper-center forehead (jaunty slight tilt!) -->
-      <g transform="rotate(-11 124 94)">
-        <!-- Sharp saw teeth around perimeter -->
-        <path d="M101 86 L92 78 L100 72 L91 63 L99 57 L91 47 L100 42 L95 31 L106 29 L105 18 L116 20 L124 11 L132 20 L143 18 L142 29 L153 31 L148 42 L157 47 L149 57 L157 63 L148 72 L156 78 L147 86 Z"
-              fill="#3d434f" stroke="#1a1413" stroke-width="2.2" stroke-linejoin="round"/>
-        <!-- Dark segmented outer chain track -->
-        <path d="M100 92 L100 44 C100 26, 110 18, 124 18 C138 18, 148 26, 148 44 L148 92 Z"
-              fill="#4b5362" stroke="#1a1413" stroke-width="3.6" stroke-linejoin="round"/>
-        <!-- Inner gleaming wide steel bar -->
-        <path d="M107 92 L107 46 C107 32, 114 25, 124 25 C134 25, 141 32, 141 46 L141 92 Z"
-              fill="url(#po-steel)" stroke="#1a1413" stroke-width="2.4"/>
-        <!-- Diagonal metallic specular sheen on blade -->
-        <path d="M112 72 L134 38 L139 45 L117 79 Z" fill="#fff" opacity="0.46"/>
-        <circle cx="124" cy="36" r="2.6" fill="#5e6878"/>
+      <g class="po-blade-wrap" transform="rotate(-11 124 94)">
+        <g class="po-blade">
+          <!-- Molten ignition aura (lights up while pulling tail / revving!) -->
+          <path class="po-blade-heat" d="M96 90 L96 42 C96 20, 108 11, 124 11 C140 11, 152 20, 152 42 L152 90 Z"
+                fill="none" stroke="#ff7a1f" stroke-width="9" opacity="0"/>
+          <!-- Sharp saw teeth around perimeter -->
+          <path class="po-teeth" d="M101 86 L92 78 L100 72 L91 63 L99 57 L91 47 L100 42 L95 31 L106 29 L105 18 L116 20 L124 11 L132 20 L143 18 L142 29 L153 31 L148 42 L157 47 L149 57 L157 63 L148 72 L156 78 L147 86 Z"
+                fill="#3d434f" stroke="#1a1413" stroke-width="2.2" stroke-linejoin="round"/>
+          <!-- Dark segmented outer chain track -->
+          <path d="M100 92 L100 44 C100 26, 110 18, 124 18 C138 18, 148 26, 148 44 L148 92 Z"
+                fill="#4b5362" stroke="#1a1413" stroke-width="3.6" stroke-linejoin="round"/>
+          <!-- Inner gleaming wide steel bar -->
+          <path d="M107 92 L107 46 C107 32, 114 25, 124 25 C134 25, 141 32, 141 46 L141 92 Z"
+                fill="url(#po-steel)" stroke="#1a1413" stroke-width="2.4"/>
+          <!-- Diagonal metallic specular sheen on blade -->
+          <path d="M112 72 L134 38 L139 45 L117 79 Z" fill="#fff" opacity="0.46"/>
+          <circle cx="124" cy="36" r="2.6" fill="#5e6878"/>
+        </g>
       </g>
 
       <!-- Left & Right Rear Sitting Legs (cute kicked-out puppy haunches!) -->

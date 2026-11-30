@@ -89,6 +89,19 @@
         </div>
         <div class="flap" id="flap" aria-hidden="true"></div>
         <button class="hit" id="hit" type="button" aria-label="撕开卡包"></button>
+        <div class="cord-layer" id="cord-layer">
+          <svg class="cord-svg" viewBox="0 0 260 260" aria-hidden="true">
+            <path id="cord-shadow" d="M196 184 Q220 176 232 149" fill="none" stroke="rgba(0,0,0,0.28)" stroke-width="6.4" stroke-linecap="round"/>
+            <path id="cord-line" d="M196 184 Q220 176 232 149" fill="none" stroke="#1c1514" stroke-width="5.2" stroke-linecap="round"/>
+            <path id="cord-hi" d="M196 184 Q220 176 232 149" fill="none" stroke="rgba(255,255,255,0.24)" stroke-width="1.5" stroke-linecap="round"/>
+            <g id="cord-ring" transform="translate(232,149) rotate(0)">
+              <path class="cord-ring-glow" d="M0 0 L-11 -15 C-12 -17 -10 -19 -7 -19 L12 -17 C15 -17 16 -14 14 -12 L0 0 Z" fill="none" stroke="#ffcf54" stroke-width="8.5" stroke-linejoin="round" opacity="0"/>
+              <path class="cord-ring-stroke" d="M0 0 L-11 -15 C-12 -17 -10 -19 -7 -19 L12 -17 C15 -17 16 -14 14 -12 L0 0 Z" fill="rgba(255,255,255,0.08)" stroke="#1c1514" stroke-width="5" stroke-linejoin="round"/>
+              <path d="M-7 -15 L10 -13.5" fill="none" stroke="#d9e2ef" stroke-width="1.8" stroke-linecap="round" opacity="0.82"/>
+            </g>
+          </svg>
+          <button class="tail-hit" id="tail-hit" type="button" aria-label="拉动波吉塔尾巴启动电锯开包"></button>
+        </div>
       </div>
     </div>
     <canvas class="fx" id="fx" aria-hidden="true"></canvas>
