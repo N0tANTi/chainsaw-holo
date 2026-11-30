@@ -1,11 +1,12 @@
 /**
- * Cinematic Chainsaw Man Vault / Studio Backdrop Canvas for the Booster Pack Stage.
- * Renders:
- * - Color-synced dark luxury volumetric spotlight + breathing aura
- * - Subtle Manga/Print halftone dot matrix & architectural corner reticle lines
- * - Depth-layered floating embers & soft bokeh dust reacting with parallax to pointer
- * - Kinetic radial speed-lines & charge glow intensifying as you tear the foil pack
- * - Explosive breakaway prism flash & shockwave pulse on open!
+ * Bright, Luminous Editorial Art-Gallery Studio Backdrop (Zero Black!)
+ * Renders a sunlit Japanese exhibition / designer paper-silk studio tailored to each
+ * Chainsaw Man pack colorway:
+ * - Soft warm alabaster/blush/lavender/azure/limestone gallery gradients
+ * - Drifting translucent iridescent prism-caustic silk waves
+ * - Subtle diagonal sunlit window light shafts & delicate cotton-paper grain
+ * - Soft architectural concentric drafting rings + horizon sheen
+ * - Floating warm dust motes & kinetic golden charge speed-lines during tear!
  */
 
 function hexToRgb(hex) {
@@ -24,58 +25,69 @@ export class PackBackdrop {
     this.w = 1280;
     this.h = 800;
 
-    // Smoothly interpolated RGB theme colors so switching pack colorways glides cinematically
+    // Smoothly interpolated bright editorial studio colors
+    this.curTop = [250, 241, 232];
+    this.tgtTop = [250, 241, 232];
+    this.curMid = [240, 217, 198];
+    this.tgtMid = [240, 217, 198];
+    this.curEdge = [219, 184, 160];
+    this.tgtEdge = [219, 184, 160];
     this.curAccent = [232, 72, 16];
     this.tgtAccent = [232, 72, 16];
-    this.curGlow = [64, 18, 8];
-    this.tgtGlow = [64, 18, 8];
-    this.curGold = [245, 206, 128];
-    this.tgtGold = [245, 206, 128];
+    this.curCaustic = [255, 180, 128];
+    this.tgtCaustic = [255, 180, 128];
 
     this.flash = 0;
 
-    this.motes = Array.from({ length: 56 }, () => this._spawn(true));
-    this.rays = Array.from({ length: 32 }, (_, i) => ({
-      angle: (i / 32) * Math.PI * 2 + (Math.random() - 0.5) * 0.14,
-      width: 0.008 + Math.random() * 0.018,
-      speed: 0.4 + Math.random() * 1.1,
+    this.motes = Array.from({ length: 44 }, () => this._spawn(true));
+    this.rays = Array.from({ length: 36 }, (_, i) => ({
+      angle: (i / 36) * Math.PI * 2 + (Math.random() - 0.5) * 0.12,
+      width: 0.007 + Math.random() * 0.016,
+      speed: 0.5 + Math.random() * 1.1,
       phase: Math.random() * Math.PI * 2,
     }));
 
-    this._buildHalftonePattern();
+    this._buildPaperPattern();
   }
 
-  _buildHalftonePattern() {
+  _buildPaperPattern() {
     const p = document.createElement('canvas');
-    p.width = 22;
-    p.height = 22;
+    p.width = 96;
+    p.height = 96;
     const c = p.getContext('2d');
-    c.fillStyle = 'rgba(255, 240, 232, 0.045)';
-    c.beginPath();
-    c.arc(11, 11, 1.25, 0, Math.PI * 2);
-    c.fill();
-    this.halftone = this.ctx.createPattern(p, 'repeat');
+    const img = c.createImageData(96, 96);
+    for (let i = 0; i < img.data.length; i += 4) {
+      const v = Math.random() > 0.5 ? 255 : 140;
+      img.data[i] = v;
+      img.data[i + 1] = v - 4;
+      img.data[i + 2] = v - 8;
+      img.data[i + 3] = Math.floor(Math.random() * 10);
+    }
+    c.putImageData(img, 0, 0);
+    this.paperGrain = this.ctx.createPattern(p, 'repeat');
   }
 
   _spawn(initial = false) {
-    const depth = 0.35 + Math.random() * 0.95;
+    const depth = 0.35 + Math.random() * 0.9;
     return {
       x: Math.random(),
       y: initial ? Math.random() : 1.06 + Math.random() * 0.14,
       depth,
-      r: (0.9 + Math.random() * 2.8) * depth,
-      vy: (0.011 + Math.random() * 0.03) * depth,
-      vx: (Math.random() - 0.5) * 0.009,
+      r: (1.2 + Math.random() * 3.4) * depth,
+      vy: (0.008 + Math.random() * 0.022) * depth,
+      vx: (Math.random() - 0.5) * 0.008,
       phase: Math.random() * Math.PI * 2,
-      alpha: (0.16 + Math.random() * 0.52) * Math.min(1, depth),
-      kind: Math.random() < 0.22 ? 'spark' : Math.random() < 0.55 ? 'warm' : 'accent',
+      alpha: (0.22 + Math.random() * 0.45) * Math.min(1, depth),
+      star: Math.random() < 0.28,
     };
   }
 
   setSkin(skin) {
-    this.tgtAccent = hexToRgb(skin.hex);
-    this.tgtGlow = hexToRgb(skin.glow);
-    this.tgtGold = hexToRgb(skin.accent || '#f5ce80');
+    this.tgtTop = hexToRgb(skin.bgTop || '#faf1e8');
+    this.tgtMid = hexToRgb(skin.bgMid || '#f0d9c6');
+    this.tgtEdge = hexToRgb(skin.bgEdge || '#dbb8a0');
+    this.tgtAccent = hexToRgb(skin.hex || '#e24812');
+    this.tgtCaustic = hexToRgb(skin.accent || '#ffd052');
   }
 
   triggerBurstFlash(strength = 1.0) {
@@ -94,77 +106,95 @@ export class PackBackdrop {
     const ctx = this.ctx;
     const W = this.canvas.width;
     const H = this.canvas.height;
-    const lerp = Math.min(1, dt * 4.5);
+    const lerp = Math.min(1, dt * 4.2);
 
     for (let i = 0; i < 3; i++) {
+      this.curTop[i] += (this.tgtTop[i] - this.curTop[i]) * lerp;
+      this.curMid[i] += (this.tgtMid[i] - this.curMid[i]) * lerp;
+      this.curEdge[i] += (this.tgtEdge[i] - this.curEdge[i]) * lerp;
       this.curAccent[i] += (this.tgtAccent[i] - this.curAccent[i]) * lerp;
-      this.curGlow[i] += (this.tgtGlow[i] - this.curGlow[i]) * lerp;
-      this.curGold[i] += (this.tgtGold[i] - this.curGold[i]) * lerp;
+      this.curCaustic[i] += (this.tgtCaustic[i] - this.curCaustic[i]) * lerp;
     }
-    this.flash = Math.max(0, this.flash - dt * 2.6);
+    this.flash = Math.max(0, this.flash - dt * 2.5);
 
+    const [tr, tg, tb] = this.curTop.map(Math.round);
+    const [mr, mg, mb] = this.curMid.map(Math.round);
+    const [er, eg, eb] = this.curEdge.map(Math.round);
     const [ar, ag, ab] = this.curAccent.map(Math.round);
-    const [gr, gg, gb] = this.curGlow.map(Math.round);
-    const [lr, lg, lb] = this.curGold.map(Math.round);
+    const [cr, cg, cb] = this.curCaustic.map(Math.round);
 
     ctx.setTransform(1, 0, 0, 1, 0, 0);
 
-    // 1. Deep noir vault radial base
-    const cx = W * 0.5 + nx * W * 0.04;
-    const cy = H * 0.46 + ny * H * 0.03;
-    const baseGrad = ctx.createRadialGradient(cx, cy, W * 0.02, W * 0.5, H * 0.48, Math.max(W, H) * 0.72);
-    baseGrad.addColorStop(0, `rgb(${gr}, ${gg}, ${gb})`);
-    baseGrad.addColorStop(0.42, `rgb(${Math.round(gr * 0.42 + 7)}, ${Math.round(gg * 0.38 + 5)}, ${Math.round(gb * 0.42 + 7)})`);
-    baseGrad.addColorStop(1, '#050305');
+    // 1. Luminous sunlit editorial studio backdrop
+    const cx = W * 0.5 + nx * W * 0.045;
+    const cy = H * 0.36 + ny * H * 0.03;
+    const baseGrad = ctx.createRadialGradient(cx, cy, W * 0.02, W * 0.5, H * 0.48, Math.max(W, H) * 0.78);
+    baseGrad.addColorStop(0, `rgb(${tr}, ${tg}, ${tb})`);
+    baseGrad.addColorStop(0.52, `rgb(${mr}, ${mg}, ${mb})`);
+    baseGrad.addColorStop(1, `rgb(${er}, ${eg}, ${eb})`);
     ctx.fillStyle = baseGrad;
     ctx.fillRect(0, 0, W, H);
 
-    // 2. Feathered overhead volumetric studio spotlight (soft cinematic falloff, zero hard edges)
-    const coneBoost = 0.16 + tearProgress * 0.20 + this.flash * 0.28;
-    ctx.save();
-    ctx.translate(W * 0.5 + nx * W * 0.03, H * 0.04);
-    ctx.scale(spread ? 1.35 : 0.92, 1.55);
-    const beamR = Math.min(W, H) * 0.56;
-    const beamGrad = ctx.createRadialGradient(0, 0, beamR * 0.02, 0, beamR * 0.22, beamR);
-    beamGrad.addColorStop(0, `rgba(${lr}, ${lg}, ${lb}, ${(coneBoost * 0.85).toFixed(3)})`);
-    beamGrad.addColorStop(0.28, `rgba(${ar}, ${ag}, ${ab}, ${(coneBoost * 0.58).toFixed(3)})`);
-    beamGrad.addColorStop(0.65, `rgba(${gr}, ${gg}, ${gb}, ${(coneBoost * 0.24).toFixed(3)})`);
-    beamGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
-    ctx.fillStyle = beamGrad;
-    ctx.beginPath();
-    ctx.arc(0, beamR * 0.22, beamR, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.restore();
-
-    // 3. Subtle Manga/Print Halftone Texture & Architectural Vault Reticles
-    if (this.halftone) {
+    // 2. Drifting Iridescent Prism-Caustic Silk Ribbons (like sunlight refracting through crystal)
+    if (!reduce) {
       ctx.save();
-      ctx.fillStyle = this.halftone;
+      const blobs = [
+        { x: 0.24 + Math.sin(t * 0.32) * 0.07 - nx * 0.04, y: 0.28 + Math.cos(t * 0.26) * 0.06, r: 0.36, col: `${ar}, ${ag}, ${ab}`, a: 0.14 },
+        { x: 0.76 + Math.cos(t * 0.29) * 0.07 - nx * 0.04, y: 0.34 + Math.sin(t * 0.24) * 0.07, r: 0.34, col: `${cr}, ${cg}, ${cb}`, a: 0.18 },
+        { x: 0.50 + Math.sin(t * 0.22 + 1.5) * 0.09, y: 0.72 + Math.cos(t * 0.21) * 0.05, r: 0.42, col: '255, 255, 255', a: 0.28 },
+      ];
+      for (const b of blobs) {
+        const bx = b.x * W;
+        const by = b.y * H;
+        const br = Math.min(W, H) * b.r;
+        const g = ctx.createRadialGradient(bx, by, 0, bx, by, br);
+        g.addColorStop(0, `rgba(${b.col}, ${b.a})`);
+        g.addColorStop(0.55, `rgba(${b.col}, ${(b.a * 0.35).toFixed(3)})`);
+        g.addColorStop(1, `rgba(${b.col}, 0)`);
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, W, H);
+      }
+
+      // Soft sunlit diagonal window light shafts
+      ctx.translate(W * 0.5, H * 0.5);
+      ctx.rotate(-0.42);
+      const shaftOffset = Math.sin(t * 0.35) * W * 0.03 - nx * W * 0.05;
+      for (const [ox, sw, op] of [[-0.22, 0.16, 0.22], [0.06, 0.09, 0.16], [0.24, 0.13, 0.12]]) {
+        const sx = ox * W + shaftOffset;
+        const sg = ctx.createLinearGradient(sx - sw * W * 0.5, 0, sx + sw * W * 0.5, 0);
+        sg.addColorStop(0, 'rgba(255, 253, 248, 0)');
+        sg.addColorStop(0.5, `rgba(255, 253, 248, ${op})`);
+        sg.addColorStop(1, 'rgba(255, 253, 248, 0)');
+        ctx.fillStyle = sg;
+        ctx.fillRect(sx - sw * W * 0.5, -H, sw * W, H * 2);
+      }
+      ctx.restore();
+    }
+
+    // 3. Fine cotton-paper micro grain & delicate architectural drafting rings
+    if (this.paperGrain) {
+      ctx.save();
+      ctx.fillStyle = this.paperGrain;
       ctx.fillRect(0, 0, W, H);
       ctx.restore();
     }
 
-    // Fine architectural horizon line & collector vault crosshairs (low opacity, ultra-clean)
     ctx.save();
-    const pad = Math.round(28 * this.dpr);
-    ctx.strokeStyle = `rgba(${lr}, ${lg}, ${lb}, 0.085)`;
-    ctx.lineWidth = Math.max(1, this.dpr);
-    // Faint floor horizon reflection line
-    const horizonY = Math.round(H * 0.78);
+    const horizonY = Math.round(H * 0.77);
     const hGrad = ctx.createLinearGradient(0, horizonY, W, horizonY);
-    hGrad.addColorStop(0, 'rgba(255,255,255,0)');
-    hGrad.addColorStop(0.5, `rgba(${lr}, ${lg}, ${lb}, ${spread ? 0.14 : 0.08})`);
-    hGrad.addColorStop(1, 'rgba(255,255,255,0)');
+    hGrad.addColorStop(0, 'rgba(60, 40, 35, 0)');
+    hGrad.addColorStop(0.5, `rgba(${ar}, ${ag}, ${ab}, ${spread ? 0.14 : 0.09})`);
+    hGrad.addColorStop(1, 'rgba(60, 40, 35, 0)');
     ctx.strokeStyle = hGrad;
+    ctx.lineWidth = Math.max(1, this.dpr);
     ctx.beginPath();
-    ctx.moveTo(pad, horizonY);
-    ctx.lineTo(W - pad, horizonY);
+    ctx.moveTo(W * 0.08, horizonY);
+    ctx.lineTo(W * 0.92, horizonY);
     ctx.stroke();
 
-    // Subtle concentric studio targeting ring behind center pack
     if (!spread) {
-      const ringR = Math.min(W, H) * (0.29 + Math.sin(t * 1.1) * 0.006 - tearProgress * 0.03);
-      ctx.strokeStyle = `rgba(${ar}, ${ag}, ${ab}, ${(0.11 + tearProgress * 0.22).toFixed(3)})`;
+      const ringR = Math.min(W, H) * (0.31 + Math.sin(t * 1.1) * 0.005 - tearProgress * 0.03);
+      ctx.strokeStyle = `rgba(${ar}, ${ag}, ${ab}, ${(0.12 + tearProgress * 0.24).toFixed(3)})`;
       ctx.setLineDash([4 * this.dpr, 8 * this.dpr]);
       ctx.beginPath();
       ctx.arc(W * 0.5, H * 0.49, ringR, 0, Math.PI * 2);
@@ -173,28 +203,17 @@ export class PackBackdrop {
     }
     ctx.restore();
 
-    // 4. Breathing core aura behind center stage (charges brighter while tearing!)
-    const breathe = 0.9 + 0.1 * Math.sin(t * 1.6);
-    const auraR = Math.min(W, H) * (spread ? 0.52 : 0.38) * breathe * (1 + tearProgress * 0.28);
-    const aura = ctx.createRadialGradient(W * 0.5, H * 0.49, auraR * 0.04, W * 0.5, H * 0.49, auraR);
-    const auraA = 0.22 + tearProgress * 0.34 + this.flash * 0.35;
-    aura.addColorStop(0, `rgba(${ar}, ${ag}, ${ab}, ${Math.min(0.8, auraA).toFixed(3)})`);
-    aura.addColorStop(0.5, `rgba(${lr}, ${lg}, ${lb}, ${(auraA * 0.32).toFixed(3)})`);
-    aura.addColorStop(1, 'rgba(0, 0, 0, 0)');
-    ctx.fillStyle = aura;
-    ctx.fillRect(0, 0, W, H);
-
-    // 5. Kinetic Manga Speed-Lines charging in as you tear open the foil!
-    const energy = Math.max(tearProgress, this.flash * 0.9);
+    // 4. Kinetic Manga Speed-Lines charging outward while tearing!
+    const energy = Math.max(tearProgress, this.flash * 0.95);
     if (energy > 0.02 && !reduce) {
       ctx.save();
-      ctx.translate(W * 0.5, H * 0.46);
-      const outer = Math.hypot(W, H) * 0.62;
-      const inner = Math.min(W, H) * (0.28 - energy * 0.07);
+      ctx.translate(W * 0.5, H * 0.47);
+      const outer = Math.hypot(W, H) * 0.65;
+      const inner = Math.min(W, H) * (0.27 - energy * 0.08);
       for (const ray of this.rays) {
-        const pulse = 0.45 + 0.55 * Math.sin(t * 7.0 * ray.speed + ray.phase);
-        const a = ray.angle + Math.sin(t * 0.8 + ray.phase) * 0.02;
-        ctx.fillStyle = `rgba(${lr}, ${lg}, ${lb}, ${(energy * pulse * 0.14).toFixed(3)})`;
+        const pulse = 0.45 + 0.55 * Math.sin(t * 8.0 * ray.speed + ray.phase);
+        const a = ray.angle + Math.sin(t * 0.9 + ray.phase) * 0.02;
+        ctx.fillStyle = `rgba(${ar}, ${ag}, ${ab}, ${(energy * pulse * 0.16).toFixed(3)})`;
         ctx.beginPath();
         ctx.moveTo(Math.cos(a) * inner, Math.sin(a) * inner);
         ctx.lineTo(Math.cos(a - ray.width) * outer, Math.sin(a - ray.width) * outer);
@@ -205,58 +224,57 @@ export class PackBackdrop {
       ctx.restore();
     }
 
-    // 6. Depth-layered drifting embers, bokeh dust & tiny star glints
+    // 5. Floating luminous dust motes & subtle 4-pt sunlit glints
     if (!reduce) {
-      const speedBoost = 1 + tearProgress * 2.8;
+      const speedBoost = 1 + tearProgress * 2.5;
       for (const m of this.motes) {
         m.y -= m.vy * speedBoost * dt;
-        m.x += (m.vx + Math.sin(t * 0.85 + m.phase) * 0.006) * dt;
+        m.x += (m.vx + Math.sin(t * 0.8 + m.phase) * 0.005) * dt;
         if (m.y < -0.06) Object.assign(m, this._spawn(false));
         if (m.x < -0.06) m.x = 1.06;
         if (m.x > 1.06) m.x = -0.06;
 
-        const tw = 0.45 + 0.55 * Math.sin(t * 2.4 + m.phase);
+        const tw = 0.45 + 0.55 * Math.sin(t * 2.2 + m.phase);
         const px = (m.x - nx * 0.028 * m.depth) * W;
-        const py = (m.y - ny * 0.024 * m.depth) * H;
+        const py = (m.y - ny * 0.022 * m.depth) * H;
         const rad = m.r * this.dpr;
-        const alpha = m.alpha * tw * (0.85 + tearProgress * 0.5);
+        const alpha = m.alpha * tw;
 
-        if (m.kind === 'spark') {
+        if (m.star) {
           ctx.save();
           ctx.translate(px, py);
-          ctx.fillStyle = `rgba(255, 245, 224, ${Math.min(1, alpha).toFixed(3)})`;
+          ctx.fillStyle = `rgba(255, 255, 255, ${Math.min(0.92, alpha * 1.4).toFixed(3)})`;
           ctx.beginPath();
-          ctx.moveTo(0, -rad * 2.2);
-          ctx.lineTo(rad * 0.45, -rad * 0.45);
-          ctx.lineTo(rad * 2.2, 0);
-          ctx.lineTo(rad * 0.45, rad * 0.45);
-          ctx.lineTo(0, rad * 2.2);
-          ctx.lineTo(-rad * 0.45, rad * 0.45);
-          ctx.lineTo(-rad * 2.2, 0);
-          ctx.lineTo(-rad * 0.45, -rad * 0.45);
+          ctx.moveTo(0, -rad * 2.1);
+          ctx.lineTo(rad * 0.42, -rad * 0.42);
+          ctx.lineTo(rad * 2.1, 0);
+          ctx.lineTo(rad * 0.42, rad * 0.42);
+          ctx.lineTo(0, rad * 2.1);
+          ctx.lineTo(-rad * 0.42, rad * 0.42);
+          ctx.lineTo(-rad * 2.1, 0);
+          ctx.lineTo(-rad * 0.42, -rad * 0.42);
           ctx.closePath();
           ctx.fill();
           ctx.restore();
         } else {
-          const rgb = m.kind === 'warm' ? `${lr}, ${lg}, ${lb}` : `${ar}, ${ag}, ${ab}`;
-          const g = ctx.createRadialGradient(px, py, 0, px, py, rad * 2.5);
-          g.addColorStop(0, `rgba(${rgb}, ${Math.min(1, alpha).toFixed(3)})`);
-          g.addColorStop(0.45, `rgba(${rgb}, ${(alpha * 0.35).toFixed(3)})`);
-          g.addColorStop(1, `rgba(${rgb}, 0)`);
+          const g = ctx.createRadialGradient(px, py, 0, px, py, rad * 2.4);
+          g.addColorStop(0, `rgba(255, 252, 246, ${Math.min(0.85, alpha).toFixed(3)})`);
+          g.addColorStop(0.5, `rgba(${cr}, ${cg}, ${cb}, ${(alpha * 0.35).toFixed(3)})`);
+          g.addColorStop(1, 'rgba(255, 255, 255, 0)');
           ctx.fillStyle = g;
           ctx.beginPath();
-          ctx.arc(px, py, rad * 2.5, 0, Math.PI * 2);
+          ctx.arc(px, py, rad * 2.4, 0, Math.PI * 2);
           ctx.fill();
         }
       }
     }
 
-    // 7. Explosive breakaway prism flash overlay
+    // 6. Radiant white-gold burst flash on pack rip
     if (this.flash > 0.01 && !reduce) {
-      const fGrad = ctx.createRadialGradient(W * 0.5, H * 0.42, 0, W * 0.5, H * 0.42, Math.max(W, H) * 0.55);
-      fGrad.addColorStop(0, `rgba(255, 248, 232, ${(this.flash * 0.42).toFixed(3)})`);
-      fGrad.addColorStop(0.4, `rgba(${ar}, ${ag}, ${ab}, ${(this.flash * 0.22).toFixed(3)})`);
-      fGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      const fGrad = ctx.createRadialGradient(W * 0.5, H * 0.44, 0, W * 0.5, H * 0.44, Math.max(W, H) * 0.6);
+      fGrad.addColorStop(0, `rgba(255, 252, 245, ${(this.flash * 0.65).toFixed(3)})`);
+      fGrad.addColorStop(0.42, `rgba(${cr}, ${cg}, ${cb}, ${(this.flash * 0.28).toFixed(3)})`);
+      fGrad.addColorStop(1, 'rgba(255, 255, 255, 0)');
       ctx.fillStyle = fGrad;
       ctx.fillRect(0, 0, W, H);
     }

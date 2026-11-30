@@ -1,10 +1,18 @@
 /**
- * Reusable WebGL2 Studio Stage Controller (powers BOTH single-card 3D inspection
- * when clicking a pulled card from a pack AND the full 8-card Collector Gallery!).
+ * Reusable WebGL2 Studio Stage Controller (V3 — Bright Editorial Backdrop & Minimal UI)
+ * Powers both single-card 3D inspection and the 8-card Collector Gallery.
  */
 import { CSM_CARDS, FINISH_MODES } from './cards-data.js';
 import { getFrameTextures } from './card-composite.js';
 import { HoloCardEngine } from './holo-engine.js';
+
+function hexToRgb(hex) {
+  return [
+    parseInt(hex.slice(1, 3), 16),
+    parseInt(hex.slice(3, 5), 16),
+    parseInt(hex.slice(5, 7), 16),
+  ];
+}
 
 class Spring {
   constructor(x, response = 0.36, bounce = 0.16) {
@@ -27,20 +35,24 @@ class StudioBackdrop {
   constructor(canvas) {
     this.canvas = canvas;
     this.ctx = canvas.getContext('2d');
-    this.particles = Array.from({ length: 44 }, () => this._spawn(true));
+    this.particles = Array.from({ length: 36 }, () => this._spawn(true));
     this.palette = CSM_CARDS[0].palette;
+    this.curTop = hexToRgb(this.palette.studioTop);
+    this.curMid = hexToRgb(this.palette.studioMid);
+    this.curEdge = hexToRgb(this.palette.studioEdge);
+    this.curAcc = hexToRgb(this.palette.accent);
   }
 
   _spawn(initial = false) {
     return {
       x: Math.random(),
       y: initial ? Math.random() : 1.05 + Math.random() * 0.15,
-      r: 1.0 + Math.random() * 3.0,
-      vy: 0.01 + Math.random() * 0.024,
+      r: 1.2 + Math.random() * 3.0,
+      vy: 0.009 + Math.random() * 0.02,
       vx: (Math.random() - 0.5) * 0.007,
       phase: Math.random() * Math.PI * 2,
-      alpha: 0.14 + Math.random() * 0.48,
-      warm: Math.random() < 0.65,
+      alpha: 0.20 + Math.random() * 0.45,
+      star: Math.random() < 0.3,
     };
   }
 
@@ -59,26 +71,47 @@ class StudioBackdrop {
     const ctx = this.ctx;
     const W = this.canvas.width;
     const H = this.canvas.height;
+    const lerp = Math.min(1, dt * 5.0);
+
+    const tTop = hexToRgb(this.palette.studioTop);
+    const tMid = hexToRgb(this.palette.studioMid);
+    const tEdge = hexToRgb(this.palette.studioEdge);
+    const tAcc = hexToRgb(this.palette.accent);
+    for (let i = 0; i < 3; i++) {
+      this.curTop[i] += (tTop[i] - this.curTop[i]) * lerp;
+      this.curMid[i] += (tMid[i] - this.curMid[i]) * lerp;
+      this.curEdge[i] += (tEdge[i] - this.curEdge[i]) * lerp;
+      this.curAcc[i] += (tAcc[i] - this.curAcc[i]) * lerp;
+    }
+
+    const [tr, tg, tb] = this.curTop.map(Math.round);
+    const [mr, mg, mb] = this.curMid.map(Math.round);
+    const [er, eg, eb] = this.curEdge.map(Math.round);
+    const [ar, ag, ab] = this.curAcc.map(Math.round);
+
     ctx.setTransform(1, 0, 0, 1, 0, 0);
 
+    // 1. Bright sunlit editorial studio gradient (zero black!)
     const cx = W * 0.5 + rotY * W * 0.06;
-    const cy = H * (showDock ? 0.44 : 0.48) - rotX * H * 0.05;
-    const bgGrad = ctx.createRadialGradient(cx, cy, W * 0.02, W * 0.5, H * 0.46, Math.max(W, H) * 0.68);
-    bgGrad.addColorStop(0, this.palette.accentDeep);
-    bgGrad.addColorStop(0.38, this.palette.studioBg);
-    bgGrad.addColorStop(1, this.palette.studioEdge);
+    const cy = H * (showDock ? 0.36 : 0.40) - rotX * H * 0.05;
+    const bgGrad = ctx.createRadialGradient(cx, cy, W * 0.02, W * 0.5, H * 0.48, Math.max(W, H) * 0.78);
+    bgGrad.addColorStop(0, `rgb(${tr}, ${tg}, ${tb})`);
+    bgGrad.addColorStop(0.52, `rgb(${mr}, ${mg}, ${mb})`);
+    bgGrad.addColorStop(1, `rgb(${er}, ${eg}, ${eb})`);
     ctx.fillStyle = bgGrad;
     ctx.fillRect(0, 0, W, H);
 
-    const breathe = 0.86 + 0.14 * Math.sin(t * 1.35);
-    const auraR = Math.min(W, H) * 0.4 * breathe;
-    const aura = ctx.createRadialGradient(W * 0.5, H * (showDock ? 0.43 : 0.48), auraR * 0.05, W * 0.5, H * (showDock ? 0.43 : 0.48), auraR);
-    aura.addColorStop(0, `${this.palette.accent}34`);
-    aura.addColorStop(0.55, `${this.palette.accentDeep}16`);
-    aura.addColorStop(1, 'rgba(0,0,0,0)');
+    // 2. Soft prism silk glow behind card
+    const breathe = 0.88 + 0.12 * Math.sin(t * 1.35);
+    const auraR = Math.min(W, H) * 0.44 * breathe;
+    const aura = ctx.createRadialGradient(W * 0.5, H * (showDock ? 0.44 : 0.48), auraR * 0.04, W * 0.5, H * (showDock ? 0.44 : 0.48), auraR);
+    aura.addColorStop(0, 'rgba(255, 255, 255, 0.46)');
+    aura.addColorStop(0.45, `rgba(${ar}, ${ag}, ${ab}, 0.14)`);
+    aura.addColorStop(1, 'rgba(255, 255, 255, 0)');
     ctx.fillStyle = aura;
     ctx.fillRect(0, 0, W, H);
 
+    // 3. Soft realistic contact shadow on gallery tabletop
     const floorY = H * (showDock ? 0.79 : 0.84);
     const shadowScale = 1.0 - floatY * 1.8;
     const rx = Math.min(W, H) * 0.21 * shadowScale;
@@ -86,29 +119,17 @@ class StudioBackdrop {
     ctx.save();
     ctx.translate(W * 0.5 + rotY * W * 0.04, floorY);
     ctx.scale(1, ry / rx);
-    const shGrad = ctx.createRadialGradient(0, 0, rx * 0.08, 0, 0, rx);
-    shGrad.addColorStop(0, 'rgba(0, 0, 0, 0.72)');
-    shGrad.addColorStop(0.55, 'rgba(0, 0, 0, 0.30)');
-    shGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    const shGrad = ctx.createRadialGradient(0, 0, rx * 0.05, 0, 0, rx);
+    shGrad.addColorStop(0, 'rgba(35, 24, 26, 0.34)');
+    shGrad.addColorStop(0.55, 'rgba(35, 24, 26, 0.14)');
+    shGrad.addColorStop(1, 'rgba(35, 24, 26, 0)');
     ctx.fillStyle = shGrad;
     ctx.beginPath();
     ctx.arc(0, 0, rx, 0, Math.PI * 2);
     ctx.fill();
-
-    const bounceGrad = ctx.createRadialGradient(0, 0, rx * 0.05, 0, 0, rx * 0.85);
-    bounceGrad.addColorStop(0, `${this.palette.accent}24`);
-    bounceGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
-    ctx.fillStyle = bounceGrad;
-    ctx.beginPath();
-    ctx.arc(0, 0, rx * 0.85, 0, Math.PI * 2);
-    ctx.fill();
     ctx.restore();
 
-    const hex = this.palette.accent;
-    const ar = parseInt(hex.slice(1, 3), 16);
-    const ag = parseInt(hex.slice(3, 5), 16);
-    const ab = parseInt(hex.slice(5, 7), 16);
-
+    // 4. Delicate floating sunlit motes & 4-pt sparkles
     for (const p of this.particles) {
       p.y -= p.vy * dt;
       p.x += (p.vx + Math.sin(t * 0.75 + p.phase) * 0.005) * dt;
@@ -116,20 +137,37 @@ class StudioBackdrop {
       if (p.x < -0.05) p.x = 1.05;
       if (p.x > 1.05) p.x = -0.05;
 
-      const twinkle = 0.42 + 0.58 * Math.sin(t * 2.0 + p.phase);
+      const tw = 0.42 + 0.58 * Math.sin(t * 2.0 + p.phase);
       const px = (p.x + rotY * 0.03 * (p.r / 4)) * W;
       const py = (p.y - rotX * 0.03 * (p.r / 4)) * H;
-      const rad = p.r * this.dpr * 1.4;
+      const rad = p.r * this.dpr * 1.3;
 
-      const g = ctx.createRadialGradient(px, py, 0, px, py, rad * 2.2);
-      const rgb = p.warm ? '255, 232, 212' : `${ar}, ${ag}, ${ab}`;
-      g.addColorStop(0, `rgba(${rgb}, ${(p.alpha * twinkle).toFixed(3)})`);
-      g.addColorStop(0.45, `rgba(${rgb}, ${(p.alpha * twinkle * 0.35).toFixed(3)})`);
-      g.addColorStop(1, `rgba(${rgb}, 0)`);
-      ctx.fillStyle = g;
-      ctx.beginPath();
-      ctx.arc(px, py, rad * 2.2, 0, Math.PI * 2);
-      ctx.fill();
+      if (p.star) {
+        ctx.save();
+        ctx.translate(px, py);
+        ctx.fillStyle = `rgba(255, 255, 255, ${(p.alpha * tw * 1.3).toFixed(3)})`;
+        ctx.beginPath();
+        ctx.moveTo(0, -rad * 2);
+        ctx.lineTo(rad * 0.4, -rad * 0.4);
+        ctx.lineTo(rad * 2, 0);
+        ctx.lineTo(rad * 0.4, rad * 0.4);
+        ctx.lineTo(0, rad * 2);
+        ctx.lineTo(-rad * 0.4, rad * 0.4);
+        ctx.lineTo(-rad * 2, 0);
+        ctx.lineTo(-rad * 0.4, -rad * 0.4);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      } else {
+        const g = ctx.createRadialGradient(px, py, 0, px, py, rad * 2.2);
+        g.addColorStop(0, `rgba(255, 255, 255, ${(p.alpha * tw).toFixed(3)})`);
+        g.addColorStop(0.5, `rgba(${ar}, ${ag}, ${ab}, ${(p.alpha * tw * 0.25).toFixed(3)})`);
+        g.addColorStop(1, 'rgba(255, 255, 255, 0)');
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.arc(px, py, rad * 2.2, 0, Math.PI * 2);
+        ctx.fill();
+      }
     }
   }
 }
@@ -149,7 +187,7 @@ export function createGalleryStage(root, { onCloseInspect, getCollectedSet }) {
 
   const state = {
     visible: false,
-    inspectMode: false, // true = inspecting 1 pulled card (shows Back button); false = full 8-card gallery
+    inspectMode: false,
     activeIdx: 0,
     autoOrbit: true,
     finish: 0,
@@ -200,8 +238,7 @@ export function createGalleryStage(root, { onCloseInspect, getCollectedSet }) {
   function refreshCollectionBadges() {
     const owned = getCollectedSet ? getCollectedSet() : new Set();
     root.querySelectorAll('.dock-card').forEach((el, i) => {
-      const card = CSM_CARDS[i];
-      el.classList.toggle('owned', owned.has(card.id));
+      el.classList.toggle('owned', owned.has(CSM_CARDS[i].id));
     });
   }
 
@@ -219,9 +256,7 @@ export function createGalleryStage(root, { onCloseInspect, getCollectedSet }) {
 
     backdrop.setPalette(card.palette);
     $('#card-name').textContent = card.name;
-    $('#card-jp').textContent = card.jpName;
-    $('#card-code').textContent = `${card.code} // ${card.sub}`;
-    $('#card-rarity').textContent = card.rarityLabel;
+    $('#card-meta').textContent = `${card.code} · ${card.rarity}`;
     document.documentElement.style.setProperty('--accent', card.palette.accent);
     document.documentElement.style.setProperty('--gold', card.palette.gold);
 
@@ -237,7 +272,6 @@ export function createGalleryStage(root, { onCloseInspect, getCollectedSet }) {
     }
   }
 
-  // Build finish buttons
   const finishWrap = $('#finish-group');
   finishWrap.innerHTML = '';
   for (const m of FINISH_MODES) {
@@ -253,7 +287,6 @@ export function createGalleryStage(root, { onCloseInspect, getCollectedSet }) {
     finishWrap.append(btn);
   }
 
-  // Build 8-card gallery dock
   const dock = $('#dock');
   dock.innerHTML = '';
   CSM_CARDS.forEach((card, idx) => {
@@ -261,18 +294,16 @@ export function createGalleryStage(root, { onCloseInspect, getCollectedSet }) {
     btn.type = 'button';
     btn.className = `dock-card ${idx === 0 ? 'active' : ''}`;
     btn.style.setProperty('--card-accent', card.palette.accent);
-    btn.title = `${card.code} // ${card.name} (${card.sub})`;
+    btn.title = `${card.code} ${card.name}`;
     btn.innerHTML = `
       <img src="${card.thumb}" alt="${card.code} ${card.name}" loading="eager">
-      <span class="dock-own" title="已抽中收录">✓</span>
+      <span class="dock-own">✓</span>
       <span class="dock-rar">${card.rarity}</span>
-      <span class="dock-code">${card.code}</span>
     `;
     btn.addEventListener('click', () => selectCard(idx));
     dock.append(btn);
   });
 
-  // Bind workbench controls
   const orbitBtn = $('#btn-orbit');
   orbitBtn.addEventListener('click', () => {
     state.autoOrbit = !state.autoOrbit;
@@ -303,7 +334,7 @@ export function createGalleryStage(root, { onCloseInspect, getCollectedSet }) {
 
   panelToggle.addEventListener('click', () => {
     const collapsed = panel.classList.toggle('collapsed');
-    panelToggle.textContent = collapsed ? '展开调参' : '收起面板';
+    panelToggle.classList.toggle('active', !collapsed);
   });
 
   backBtn.addEventListener('click', () => onCloseInspect?.());
@@ -312,13 +343,9 @@ export function createGalleryStage(root, { onCloseInspect, getCollectedSet }) {
 
   window.addEventListener('keydown', (e) => {
     if (!state.visible) return;
-    if (e.key === 'Escape' && state.inspectMode) {
-      onCloseInspect?.();
-    } else if (!state.inspectMode && e.key === 'ArrowLeft') {
-      selectCard(state.activeIdx - 1);
-    } else if (!state.inspectMode && e.key === 'ArrowRight') {
-      selectCard(state.activeIdx + 1);
-    }
+    if (e.key === 'Escape' && state.inspectMode) onCloseInspect?.();
+    else if (!state.inspectMode && e.key === 'ArrowLeft') selectCard(state.activeIdx - 1);
+    else if (!state.inspectMode && e.key === 'ArrowRight') selectCard(state.activeIdx + 1);
   });
 
   const updateNorm = (e) => {
@@ -474,8 +501,5 @@ export function createGalleryStage(root, { onCloseInspect, getCollectedSet }) {
       }
     },
     refreshCollectionBadges,
-    get isInspecting() {
-      return state.visible && state.inspectMode;
-    },
   };
 }
