@@ -1,17 +1,17 @@
 /**
- * Chainsaw Man Pochita Foil Booster Pack Stage
- * Adapted directly from holo-reverse's tactile 240Hz spring physics, 96-segment jagged foil
- * tearing, 12-slice curled silver tear strip, 18-strip bulging foil sides, SVG prism energy flow,
- * Canvas 2D 3D tumbling confetti, and 5-card orbital reveal — upgraded with:
- *   - 6 Chainsaw Man foil pack colorways (POCHITA, CONTROL, BOMB, FOX, WAR, BLOOD)
- *   - Live 3D-shaded glossy SVG Pochita mascot (cursor tracking, blinking, hover grin, > < ouch + sweat!)
- *   - Pulls 5 unique cards out of our 8 curated Chainsaw Man artworks (guaranteed UR or SP per pack!)
- *   - High-res pre-composited CSM framed faces + finish-matched real-time tilt holo/glaze
- *   - Click ANY pulled card in the spread to open the full WebGL2 3D luxury inspector!
+ * Chainsaw Man Pochita Foil Booster Pack Stage (V2 Visual & Animation Upgrade)
+ * Upgrades:
+ * - Animated cinematic PackBackdrop canvas (volumetric spotlight, halftone, embers, charge speed-lines)
+ * - 6 rich dual-tone metallic foil pack colorways with pack-matched energy ribbon palettes
+ * - Live hot metallic sparks spraying directly from the tearing foil edge as you drag
+ * - Explosive breakaway shockwave ring, prism flash, and subtle kinetic recoil punch
+ * - Velocity-streaked spark trails + 4-pt star flares + metallic foil confetti
+ * - Dedicated UR / SP card landing shockwave burst + persistent rare aura + `NEW` unlock badge!
  */
 import { CSM_CARDS } from './cards-data.js';
 import { getCompositeCardUrl, prewarmCards } from './card-composite.js';
 import { createPochitaMarkup } from './pochita.js';
+import { PackBackdrop } from './pack-backdrop.js';
 
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const rand = (a, b) => a + Math.random() * (b - a);
@@ -44,38 +44,79 @@ const pose = (o, response, bounce) => {
   return o;
 };
 
-// 6 Iconic Chainsaw Man foil booster pack colorways (never repeats twice in a row)
+// 6 Curated Chainsaw Man Luxury Metallic Foil Pack Colorways
 const PACK_SKINS = [
-  { name: 'POCHITA', hex: '#e84c14', glow: '#3a1208' },
-  { name: 'CONTROL', hex: '#b81226', glow: '#340710' },
-  { name: 'BOMB',    hex: '#6226b5', glow: '#1d0d38' },
-  { name: 'FOX',     hex: '#1450a6', glow: '#081b38' },
-  { name: 'WAR',     hex: '#252a38', glow: '#131620' },
-  { name: 'BLOOD',   hex: '#c71c44', glow: '#330816' },
+  {
+    name: 'POCHITA',
+    code: '01',
+    hex: '#e24812',
+    deep: '#541204',
+    accent: '#ffd052',
+    glow: '#421406',
+    bands: ['#ff2a26', '#ff6414', '#ffb830', '#ffe994', '#ff4c28', '#ff8c26', '#fff2c2'],
+  },
+  {
+    name: 'CONTROL',
+    code: '02',
+    hex: '#a81026',
+    deep: '#38040e',
+    accent: '#f5cf86',
+    glow: '#3a0712',
+    bands: ['#d91432', '#ff3b4e', '#f5cb78', '#fff0c4', '#9e0c26', '#ff686b', '#ffd994'],
+  },
+  {
+    name: 'BOMB',
+    code: '03',
+    hex: '#5920ab',
+    deep: '#1e083d',
+    accent: '#ff7aa8',
+    glow: '#230d40',
+    bands: ['#ff4f8b', '#b55cff', '#54d8ff', '#ffd096', '#7b38ff', '#ff7db8', '#c7f2ff'],
+  },
+  {
+    name: 'FOX',
+    code: '04',
+    hex: '#124999',
+    deep: '#06193b',
+    accent: '#8cd8ff',
+    glow: '#091f42',
+    bands: ['#389dff', '#7ee0ff', '#ffb65c', '#e6f6ff', '#2666e6', '#5ec8ff', '#ffe2ad'],
+  },
+  {
+    name: 'WAR',
+    code: '05',
+    hex: '#222634',
+    deep: '#0b0d14',
+    accent: '#ff9626',
+    glow: '#291b0a',
+    bands: ['#ff881a', '#ffc84d', '#d6dde8', '#ff4838', '#f5a833', '#ffffff', '#ff6b26'],
+  },
+  {
+    name: 'BLOOD',
+    code: '06',
+    hex: '#c41640',
+    deep: '#420518',
+    accent: '#ffdf8c',
+    glow: '#3b0819',
+    bands: ['#ff1e4d', '#ff5978', '#ffd875', '#fff2d1', '#cc103b', '#ff828c', '#ffe8a8'],
+  },
 ];
-
-// Chainsaw Man prism-fire energy stream bands
-const BANDS = ['#ff2b3a', '#ff6b1a', '#ffd24d', '#ff4fa3', '#9d68ff', '#48c8ff', '#fff0c2'];
 
 const FINISH_CLASS = ['finish-mosaic', 'finish-silk', 'finish-laser', 'finish-brushed'];
 
-/**
- * Deal 5 unique cards from the 8-card CSM pool, guaranteeing at least 1 UR or SP hit!
- */
 function dealPackCards() {
   const topHits = shuffle(CSM_CARDS.filter((c) => c.rarity === 'UR' || c.rarity === 'SP'));
   const others = shuffle(CSM_CARDS.filter((c) => c.rarity !== 'UR' && c.rarity !== 'SP'));
   const chosen = [topHits[0]];
   const restPool = shuffle([...topHits.slice(1), ...others]);
-  while (chosen.length < 5 && restPool.length) {
-    chosen.push(restPool.pop());
-  }
+  while (chosen.length < 5 && restPool.length) chosen.push(restPool.pop());
   return shuffle(chosen);
 }
 
-export function createPackStage(root, { audio, onInspectCard, onCardsPulled }) {
+export function createPackStage(root, { audio, onInspectCard, onCardsPulled, getCollectedSet }) {
   const $ = (s) => root.querySelector(s);
   const stageEl = root;
+  const bgCanvas = $('#pack-bg');
   const scene = $('#scene');
   const pack = $('#pack');
   const flap = $('#flap');
@@ -89,11 +130,12 @@ export function createPackStage(root, { audio, onInspectCard, onCardsPulled }) {
   const fx = $('#fx');
   const fxc = fx.getContext('2d');
 
+  const backdrop = new PackBackdrop(bgCanvas);
   const body = [...pack.querySelectorAll(':scope > .skin')];
   const bodyLip = pack.querySelector('.lips .lip');
   const edition = pack.querySelector('.series');
+  const batchCode = pack.querySelector('.pack-code');
 
-  // Inject glossy 3D SVG Pochita mascot into the pack front
   pack.querySelector('.orb').insertAdjacentHTML('afterbegin', createPochitaMarkup());
   const eyes = [...pack.querySelectorAll('.eye')];
   const pupils = [...pack.querySelectorAll('.pupil')];
@@ -111,7 +153,6 @@ export function createPackStage(root, { audio, onInspectCard, onCardsPulled }) {
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const handheld = matchMedia('(pointer: coarse)').matches;
 
-  // Pre-composite all 8 framed cards in the background so pack opening is instant
   prewarmCards(CSM_CARDS);
 
   const svgBg = (s) =>
@@ -123,24 +164,24 @@ export function createPackStage(root, { audio, onInspectCard, onCardsPulled }) {
     let dark = 'M0 93.2V91.6';
     for (let x = 0; x < 100; ) {
       const w = rand(0.5, 2.6);
-      lit += `<rect x='${f(x)}' y='6.8' width='${f(w)}' height='${f(rand(3.2, 8.5))}' fill='url(%23g)' fill-opacity='${f(rand(0.08, 0.42))}'/>`;
-      x += w + rand(0, 1.4);
+      lit += `<rect x='${f(x)}' y='6.8' width='${f(w)}' height='${f(rand(3.2, 8.8))}' fill='url(%23g)' fill-opacity='${f(rand(0.10, 0.45))}'/>`;
+      x += w + rand(0, 1.35);
     }
     for (let x = 0; x < 100; ) {
       const w = rand(2.5, 7);
       const peak = x + w * rand(0.35, 0.65);
       x = Math.min(100, x + w);
-      dark += `Q${f(peak)} ${f(rand(86.6, 90))} ${f(x)} ${f(rand(91.1, 91.7))}`;
+      dark += `Q${f(peak)} ${f(rand(86.4, 90))} ${f(x)} ${f(rand(91.1, 91.7))}`;
     }
     st.setProperty(
       '--shine',
       svgBg(
-        `<linearGradient id='g' x2='0' y2='1'><stop stop-color='%23fff' stop-opacity='.72'/><stop offset='1' stop-color='%23fff' stop-opacity='0'/></linearGradient><filter id='b'><feGaussianBlur stdDeviation='.28 .5'/></filter><g filter='url(%23b)'>${lit}</g>`
+        `<linearGradient id='g' x2='0' y2='1'><stop stop-color='%23fff' stop-opacity='.76'/><stop offset='1' stop-color='%23fff' stop-opacity='0'/></linearGradient><filter id='b'><feGaussianBlur stdDeviation='.28 .5'/></filter><g filter='url(%23b)'>${lit}</g>`
       )
     );
     st.setProperty(
       '--shade',
-      svgBg(`<filter id='b'><feGaussianBlur stdDeviation='.35 .24'/></filter><path d='${dark}V93.2Z' fill-opacity='.14' filter='url(%23b)'/>`)
+      svgBg(`<filter id='b'><feGaussianBlur stdDeviation='.35 .24'/></filter><path d='${dark}V93.2Z' fill-opacity='.18' filter='url(%23b)'/>`)
     );
   }
 
@@ -154,6 +195,7 @@ export function createPackStage(root, { audio, onInspectCard, onCardsPulled }) {
   const tear = { p: new Spring(0, 0.1), th: new Spring(0, 0.28, 0.35), ph: new Spring(0, 0.3, 0.2), dir: 1, last: 0, vx: 0 };
   const squeeze = new Spring(0, 0.3, 0.45);
   const glow = new Spring(0, 0.5);
+  const punch = new Spring(0, 0.22, 0.35); // subtle recoil camera punch on pack breakaway
 
   let anchor = { y: 0, rz: 0, rx: 0, ry: 0, sq: 0 };
   const pointer = { x: innerWidth / 2, y: innerHeight / 2, in: false, touch: false, tap: false };
@@ -168,25 +210,27 @@ export function createPackStage(root, { audio, onInspectCard, onCardsPulled }) {
   let viaKey = false;
   let cards = [];
   let bits = [];
+  let sparks = [];    // Live tearing sparks & UR/SP landing sparks
+  let rings = [];     // Radial shockwave rings (pack rip + UR/SP card landings)
   let spreadAt = 0;
   let calm = false;
   let t = 0;
   let last = performance.now();
   let openedAt = 0;
   let blinkAt = 2.5;
-  let nudgeAt = 4.8;
+  let nudgeAt = 4.6;
   let PW = 290;
   let PH = 420;
-  let skin = null;
+  let skin = PACK_SKINS[0];
   let fxUsed = false;
 
   const BIT = [
     new Path2D(),
     new Path2D(),
-    new Path2D('M0-6 1.3-1.3 6 0 1.3 1.3 0 6-1.3 1.3-6 0-1.3-1.3Z'),
+    new Path2D('M0-7 1.5-1.5 7 0 1.5 1.5 0 7-1.5 1.5-7 0-1.5-1.5Z'),
   ];
-  BIT[0].arc(0, 0, 4.2, 0, 7);
-  BIT[1].roundRect(-3.2, -6, 6.4, 12, 2);
+  BIT[0].arc(0, 0, 4.0, 0, 7);
+  BIT[1].roundRect(-2.6, -6.5, 5.2, 13, 1.8);
 
   const measure = () => {
     PW = pack.offsetWidth || 290;
@@ -194,6 +238,7 @@ export function createPackStage(root, { audio, onInspectCard, onCardsPulled }) {
     const d = Math.min(handheld ? 1.5 : 2, devicePixelRatio || 1);
     fx.width = Math.max(1, Math.round(innerWidth * d));
     fx.height = Math.max(1, Math.round(innerHeight * d));
+    backdrop.resize(innerWidth, innerHeight, handheld);
   };
 
   // Rounded bulging foil sides
@@ -212,7 +257,7 @@ export function createPackStage(root, { audio, onInspectCard, onCardsPulled }) {
         (i / 12) * 100,
       ]);
       const shape = [[0, 0], ...edge, [0, 100]];
-      const tone = s > 0 ? `#000 ${(12 + back * 42).toFixed(0)}%` : `#fff ${(45 * (1 - back)).toFixed(0)}%`;
+      const tone = s > 0 ? `#000 ${(16 + back * 44).toFixed(0)}%` : `#fff ${(48 * (1 - back)).toFixed(0)}%`;
       el.className = 'rim';
       el.style.cssText =
         `${s > 0 ? 'left' : 'right'}:calc(50% + var(--pw)*.476 - ${o}px);width:${(o + b).toFixed(2)}px;` +
@@ -230,7 +275,7 @@ export function createPackStage(root, { audio, onInspectCard, onCardsPulled }) {
     el.className = 'ply';
     el.hidden = true;
     el.innerHTML =
-      '<div class="skin front"><span class="tag">PULL CORD ⟶</span><i class="lip"></i><i class="tone"></i></div><div class="skin foil"><i class="tone"></i></div>';
+      '<div class="skin front"><span class="tear-strip-bar"><i class="notch l"></i><span class="tag">PULL CORD ⟶</span><i class="notch r"></i></span><i class="lip"></i><i class="tone"></i></div><div class="skin foil"><i class="tone"></i></div>';
     flap.append(el);
     const [front, foil] = el.children;
     return {
@@ -346,7 +391,7 @@ export function createPackStage(root, { audio, onInspectCard, onCardsPulled }) {
     }
   }
 
-  // SVG prism-fire energy stream pouring out of the torn foil mouth
+  // Pack-matched SVG energy ribbon stream
   const NR = 35;
   const CY = 107.5;
   const STEP = handheld ? 3.5 : 2.5;
@@ -382,7 +427,8 @@ export function createPackStage(root, { audio, onInspectCard, onCardsPulled }) {
   }
 
   function sproutFlow() {
-    const k0 = (rand(0, 7) | 0);
+    const palette = skin.bands;
+    const k0 = (rand(0, palette.length) | 0);
     const u = PW / 100;
     Y0 = 62.5 + (((Y_MAX - TEAR) / 100) * PH) / u;
     R0 = CY - Y0;
@@ -399,26 +445,26 @@ export function createPackStage(root, { audio, onInspectCard, onCardsPulled }) {
         gx: (lines[j].x + lines[j + 1].x) / 2,
         r,
         L: 0,
-        c: BANDS[(j + k0) % 7],
+        c: palette[(j + k0) % palette.length],
         on: false,
         len: 0,
         g: new Spring(0, 0.4, reduce ? 0 : 0.3),
       };
     });
-    rays.innerHTML = `<defs><radialGradient id="mote"><stop offset=".2" stop-color="#fff"/><stop offset=".45" stop-color="#fff" stop-opacity=".55"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+    rays.innerHTML = `<defs><radialGradient id="mote"><stop offset=".2" stop-color="#fff"/><stop offset=".45" stop-color="#fff" stop-opacity=".6"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
       ${ribbons
         .map((b, j) => {
           const ux = (lines[j].ux + lines[j + 1].ux) / 2;
           const uy = (lines[j].uy + lines[j + 1].uy) / 2;
-          const hot = 26 + Y0 - 62.5;
-          return `<linearGradient id="b${j}" gradientUnits="userSpaceOnUse" x1="${b.gx.toFixed(2)}" y1="${Y0}" x2="${(b.gx + ux * hot).toFixed(2)}" y2="${(Y0 + uy * hot).toFixed(2)}"><stop stop-color="${tint(b.c, 0.72)}"/><stop offset="1" stop-color="${b.c}"/></linearGradient>`;
+          const hot = 28 + Y0 - 62.5;
+          return `<linearGradient id="b${j}" gradientUnits="userSpaceOnUse" x1="${b.gx.toFixed(2)}" y1="${Y0}" x2="${(b.gx + ux * hot).toFixed(2)}" y2="${(Y0 + uy * hot).toFixed(2)}"><stop stop-color="${tint(b.c, 0.78)}"/><stop offset="1" stop-color="${b.c}"/></linearGradient>`;
         })
         .join('')}
       <radialGradient id="fade-g" gradientUnits="userSpaceOnUse" cx="50" cy="${Y0 + R0}" r="${SPAN}"><stop stop-color="#fff" stop-opacity="0"/><stop stop-color="#fff"/><stop stop-color="#fff"/><stop stop-color="#fff" stop-opacity="0"/></radialGradient>
       <mask id="fade" maskUnits="userSpaceOnUse"><rect fill="url(#fade-g)"/></mask>
-      <filter id="bloom" filterUnits="userSpaceOnUse"><feGaussianBlur stdDeviation="2.4"/><feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
+      <filter id="bloom" filterUnits="userSpaceOnUse"><feGaussianBlur stdDeviation="2.6"/><feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
       <g${handheld ? '' : ' filter="url(#bloom)"'}><g${handheld ? '' : ' mask="url(#fade)"'}>${ribbons.map((_, j) => `<path class="band" fill="url(#b${j})"/>`).join('')}
-      ${handheld ? '' : `<g fill="none" stroke="#fff" stroke-opacity=".68" stroke-width=".4">${'<path class="edge"/>'.repeat(NR + 1)}</g>`}${'<circle class="mote" fill="url(#mote)"/>'.repeat(12)}</g></g>`;
+      ${handheld ? '' : `<g fill="none" stroke="#fff" stroke-opacity=".65" stroke-width=".36">${'<path class="edge"/>'.repeat(NR + 1)}</g>`}${'<circle class="mote" fill="url(#mote)"/>'.repeat(14)}</g></g>`;
     bandEls = [...rays.querySelectorAll('.band')];
     edgeEls = [...rays.querySelectorAll('.edge')];
     stops = [...rays.querySelectorAll('#fade-g stop')];
@@ -427,8 +473,8 @@ export function createPackStage(root, { audio, onInspectCard, onCardsPulled }) {
       j: -1,
       u: Math.random(),
       v: rand(0.2, 0.8),
-      sp: rand(0.3, 0.5),
-      r: rand(1.6, 3.1),
+      sp: rand(0.32, 0.56),
+      r: rand(1.6, 3.2),
     }));
     fitFlow();
   }
@@ -514,37 +560,39 @@ export function createPackStage(root, { audio, onInspectCard, onCardsPulled }) {
     }
   }
 
-  // Confetti particles
+  // Confetti + Live Tear Sparks + Shockwave Rings
   function loadConfetti() {
-    for (let i = 0; i < (handheld ? 120 : 220); i++) {
-      bits.push({ kind: i % 3, fill: [...BANDS, '#ffffff'][i % 8] });
+    const palette = [...skin.bands, '#ffffff'];
+    for (let i = 0; i < (handheld ? 115 : 210); i++) {
+      bits.push({ kind: i % 3, fill: palette[i % palette.length] });
     }
   }
   function burstConfetti() {
     bits.forEach((b, i) => {
       if (b.age !== undefined) return;
       const lx = rand(6, 94);
-      const vt = 260 + 400 * Math.random() ** 1.5;
+      const vt = 260 + 420 * Math.random() ** 1.5;
       Object.assign(b, {
         inside: true,
         lx,
         ly: yAt(lx) + rand(1, 16),
         lz: rand(4.6, 7),
-        up: rand(900, 2600),
+        up: rand(950, 2700),
         a: ((lx - 50) / 50 + rand(-0.5, 0.5)) * clamp(innerWidth / 1000, 0.5, 1),
-        sp: rand(500, 2700),
+        sp: rand(520, 2750),
         r: rand(0, 360),
-        spin: rand(-700, 700),
+        spin: rand(-720, 720),
         c: 2600 / vt / vt,
         slip: rand(900, 2600),
         glide: Math.sign(lx - 50) * rand(-200, 900),
-        sc: rand(0.9, 1.9),
+        sc: rand(0.85, 1.85),
         ph: rand(0, 6.28),
-        age: i < 50 ? 0 : -rand(0, 0.22),
+        age: i < 55 ? 0 : -rand(0, 0.2),
       });
       b.x = b.y = b.z = 0;
     });
   }
+
   function onStage(lx, ly, lz) {
     const R = Math.PI / 180;
     const cx = Math.cos(P.rx.x * R);
@@ -562,8 +610,54 @@ export function createPackStage(root, { audio, onInspectCard, onCardsPulled }) {
     return [x2 + P.x.x, y1 * cx - z2 * sx + P.y.x + (fall ? fall.y : 0), y1 * sx + z2 * cx];
   }
 
+  // Emit glowing metallic sparks right from the jagged tearing foil tip!
+  function emitTearSparks(xt, yt, count = 4) {
+    if (reduce) return;
+    const [sx, sy, sz] = onStage(xt, yt, 9);
+    const p = 1400 / (1400 - sz);
+    const screenX = innerWidth / 2 + sx * p;
+    const screenY = innerHeight * 0.4 + (innerHeight * 0.1 + sy) * p;
+    for (let i = 0; i < count; i++) {
+      const ang = rand(-Math.PI * 0.92, -Math.PI * 0.08) + tear.dir * 0.25;
+      const spd = rand(180, 560);
+      sparks.push({
+        x: screenX + rand(-4, 4),
+        y: screenY + rand(-4, 4),
+        vx: Math.cos(ang) * spd,
+        vy: Math.sin(ang) * spd - 60,
+        life: 0,
+        maxLife: rand(0.24, 0.55),
+        len: rand(8, 22),
+        col: i % 2 === 0 ? '#fff5dc' : skin.accent,
+        star: Math.random() < 0.25,
+      });
+    }
+  }
+
+  // Dramatic radial shockwave ring & star flare burst (pack breakaway OR UR/SP card landing!)
+  function spawnBurstRing(screenX, screenY, color, maxR = 260, sparkCount = 18) {
+    if (reduce) return;
+    rings.push({ x: screenX, y: screenY, r: 16, maxR, life: 0, maxLife: 0.56, col: color });
+    rings.push({ x: screenX, y: screenY, r: 6, maxR: maxR * 0.68, life: 0, maxLife: 0.42, col: '#fff8ea' });
+    for (let i = 0; i < sparkCount; i++) {
+      const ang = (i / sparkCount) * Math.PI * 2 + rand(-0.18, 0.18);
+      const spd = rand(240, 720);
+      sparks.push({
+        x: screenX,
+        y: screenY,
+        vx: Math.cos(ang) * spd,
+        vy: Math.sin(ang) * spd,
+        life: 0,
+        maxLife: rand(0.32, 0.68),
+        len: rand(12, 30),
+        col: i % 3 === 0 ? '#ffffff' : i % 3 === 1 ? color : '#ffd87a',
+        star: i % 4 === 0,
+      });
+    }
+  }
+
   // Cards orbital reveal & fan spread
-  const ORBIT = 1.25;
+  const ORBIT = 1.24;
   const ease = (a, b, x) => {
     const k = clamp((x - a) / (b - a), 0, 1);
     return k * k * (3 - 2 * k);
@@ -607,7 +701,7 @@ export function createPackStage(root, { audio, onInspectCard, onCardsPulled }) {
       const f = (c.f = fan(c));
       Object.assign(c, {
         phase: 'orbit',
-        from: t + c.i * 0.03,
+        from: t + c.i * 0.032,
         x0: p.x.x,
         y0: p.y.x,
         vy: p.y.v,
@@ -645,6 +739,14 @@ export function createPackStage(root, { audio, onInspectCard, onCardsPulled }) {
       c.el.classList.add('out');
       for (const k in p) p[k].set(0.5, 0.22);
       audio.sfx?.land(c.d.rarity, c.slot);
+
+      // Dramatic golden/crimson radial light burst when UR or SP card snaps into place!
+      if (c.d.rarity === 'UR' || c.d.rarity === 'SP') {
+        const near = 1400 / (1400 - f.z);
+        const sx = innerWidth / 2 + f.x * near;
+        const sy = innerHeight * 0.4 + (innerHeight * 0.1 + f.y) * near;
+        spawnBurstRing(sx, sy, c.d.palette.accent, c.d.rarity === 'SP' ? 230 : 190, c.d.rarity === 'SP' ? 22 : 16);
+      }
     }
   }
 
@@ -673,10 +775,12 @@ export function createPackStage(root, { audio, onInspectCard, onCardsPulled }) {
   }
 
   function spawnCards() {
+    const ownedBefore = new Set(getCollectedSet ? getCollectedSet() : []);
     const pulled = dealPackCards();
     onCardsPulled?.(pulled);
 
     cards = pulled.map((d, i) => {
+      const isNew = !ownedBefore.has(d.id);
       const el = document.createElement('button');
       el.type = 'button';
       const finishCls = FINISH_CLASS[d.defaults.finish] || 'finish-mosaic';
@@ -692,7 +796,8 @@ export function createPackStage(root, { audio, onInspectCard, onCardsPulled }) {
           <i class="holo"></i>
           <i class="glare"></i>
           <i class="glaze"></i>
-          <span class="inspect-pill">3D 鉴赏</span>
+          ${isNew ? '<span class="new-badge">NEW</span>' : ''}
+          <span class="inspect-pill">3D 全息鉴赏</span>
         </div>
       `;
       const imgEl = el.querySelector('.card-img');
@@ -777,13 +882,19 @@ export function createPackStage(root, { audio, onInspectCard, onCardsPulled }) {
     P.rx.set(0.3);
     P.ry.set(0.3);
     P.rx.to = P.ry.to = 0;
+
     if (reduce) {
       pack.style.visibility = flow.style.visibility = 'hidden';
       flap.className = 'flap';
     } else {
-      fly = { x: 0, y: 0, vx: tear.dir * 240, vy: -1900, th: tear.th.x, vth: 520, ph: tear.ph.x, vph: -320 };
-      P.y.v += 320;
-      P.rz.v -= tear.dir * 40;
+      fly = { x: 0, y: 0, vx: tear.dir * 260, vy: -1950, th: tear.th.x, vth: 540, ph: tear.ph.x, vph: -330 };
+      P.y.v += 340;
+      P.rz.v -= tear.dir * 42;
+      punch.v += 1.9; // tactile stage breakaway punch!
+      backdrop.triggerBurstFlash(1.0);
+      const [mx, my, mz] = onStage(50, TEAR, 8);
+      const mp = 1400 / (1400 - mz);
+      spawnBurstRing(innerWidth / 2 + mx * mp, innerHeight * 0.4 + (innerHeight * 0.1 + my) * mp, skin.accent, 340, 28);
       burstConfetti();
     }
     spawnCards();
@@ -803,10 +914,14 @@ export function createPackStage(root, { audio, onInspectCard, onCardsPulled }) {
     const pool = PACK_SKINS.filter((s) => s !== skin);
     skin = pool[(rand(0, pool.length) | 0)];
     edition.textContent = skin.name;
+    if (batchCode) batchCode.textContent = `${skin.code} // S01`;
     const st = pack.style;
     st.setProperty('--pack', skin.hex);
+    st.setProperty('--pack-deep', skin.deep);
+    st.setProperty('--pack-accent', skin.accent);
     stageEl.style.setProperty('--stage-glow', skin.glow);
     stageEl.style.setProperty('--stage-accent', skin.hex);
+    backdrop.setSkin(skin);
     buildFoilLight(st);
     makePath();
 
@@ -824,7 +939,7 @@ export function createPackStage(root, { audio, onInspectCard, onCardsPulled }) {
     pack.style.visibility = flow.style.visibility = '';
     pack.classList.remove('held', 'hurt', 'tug');
     scene.classList.remove('flat');
-    if (packHint) packHint.textContent = '沿卡包顶部横向拖动撕开锡纸，或直接点击一键开包';
+    if (packHint) packHint.textContent = '沿顶部撕口横向拖动撕开锡纸，或直接点击一键开包';
 
     sproutFlow();
     if (!reduce) {
@@ -836,7 +951,7 @@ export function createPackStage(root, { audio, onInspectCard, onCardsPulled }) {
     spreadAt = 0;
     tear.last = 0;
     tear.dir = 1;
-    for (const s of [tear.p, tear.th, tear.ph, squeeze, glow, ...Object.values(P)]) s.x = s.to = s.v = 0;
+    for (const s of [tear.p, tear.th, tear.ph, squeeze, glow, punch, ...Object.values(P)]) s.x = s.to = s.v = 0;
     for (const s of Object.values(P)) s.set(0.7, 0.28);
     if (!reduce) {
       P.x.x = innerWidth * 0.62;
@@ -956,7 +1071,6 @@ export function createPackStage(root, { audio, onInspectCard, onCardsPulled }) {
     }
   });
 
-  // Main 240Hz sub-stepped spring loop
   let rafId = 0;
   function frame(now) {
     if (!active) {
@@ -978,11 +1092,12 @@ export function createPackStage(root, { audio, onInspectCard, onCardsPulled }) {
         : 0;
     squeeze.to = tug ? -Math.abs(tug) / 90 : held && state === 'idle' ? motion : 0;
 
+    const nx = pointer.in ? clamp((pointer.x / innerWidth) * 2 - 1, -1, 1) : 0;
+    const ny = pointer.in ? clamp((pointer.y / innerHeight) * 2 - 1, -1, 1) : 0;
+
     if (state === 'enter' || state === 'idle') {
       const hold = drag?.moved ? 0.25 : 1;
       const tilt = hold * (reduce ? 0.5 : 1);
-      const nx = pointer.in ? clamp((pointer.x / innerWidth) * 2 - 1, -1, 1) : 0;
-      const ny = pointer.in ? clamp((pointer.y / innerHeight) * 2 - 1, -1, 1) : 0;
       P.y.to = Math.sin(t * 1.4) * 7 * motion + tug;
       P.ry.to = nx * 22 * tilt;
       P.rx.to = -ny * 16 * tilt - squeeze.x * 6;
@@ -1015,6 +1130,7 @@ export function createPackStage(root, { audio, onInspectCard, onCardsPulled }) {
       tear.ph,
       squeeze,
       glow,
+      punch,
       ...ribbons.map((b) => b.g),
       ...cards.flatMap((c) => Object.values(c.p)),
     ];
@@ -1033,12 +1149,33 @@ export function createPackStage(root, { audio, onInspectCard, onCardsPulled }) {
         tear.th.v += dp * 300;
         squeeze.v += dp * 20;
         for (const b of ribbons) if (b.on) b.g.v += dp * 6;
+        // Spray live metallic sparks directly from the moving jagged tear tip!
+        const xt = tear.dir > 0 ? p * 100 : 100 - p * 100;
+        if (dp > 0.008 || Math.random() < 0.45) {
+          emitTearSparks(xt, yAt(xt), dp > 0.04 ? 5 : 2);
+        }
       }
       if (dp > 0 || Math.abs(tear.p.v) > 0.001) clips(p);
       const draft = drag ? 0 : motion * (Math.sin(t * 5.3) + Math.sin(t * 8.7) * 0.5);
       flap.style.transform = `rotateZ(${(tear.th.x + draft) * tear.dir}deg) rotateX(${tear.ph.x + draft * 1.5}deg)`;
       if (p > 0.985 && tear.p.to >= 1) openPack();
     }
+
+    // Subtle kinetic stage punch on breakaway
+    if (Math.abs(punch.x) > 0.001) {
+      scene.style.transform = `scale(${(1 + punch.x * 0.032).toFixed(4)})`;
+    } else if (scene.style.transform) {
+      scene.style.transform = '';
+    }
+
+    // Render cinematic studio backdrop
+    backdrop.render(dt, t, {
+      nx,
+      ny,
+      tearProgress: state === 'idle' ? clamp(tear.p.x, 0, 1) : 0,
+      spread: state === 'spread',
+      reduce,
+    });
 
     glow.to = (state === 'idle' && tear.p.x > 0) || ((state === 'open' || state === 'spread') && !reduce && !drained) ? 1 : 0;
     if (glow.x > 0.003 || glow.to) {
@@ -1075,6 +1212,10 @@ export function createPackStage(root, { audio, onInspectCard, onCardsPulled }) {
         ps.setProperty('--gl', clamp(0.8 - P.ry.x * 0.012, 0.45, 1).toFixed(2));
         ps.setProperty('--gm', clamp(50 + P.ry.x * 1.2, 20, 80).toFixed(1));
         ps.setProperty('--gt', clamp(0.85 + P.rx.x * 0.015, 0.5, 1).toFixed(2));
+        // Drive the pack's own prismatic foil sheen!
+        ps.setProperty('--hx', clamp(50 + P.ry.x * 2.1, 0, 100).toFixed(1));
+        ps.setProperty('--hy', clamp(50 - P.rx.x * 2.1, 0, 100).toFixed(1));
+        ps.setProperty('--hh', clamp(Math.hypot(P.ry.x / 22, P.rx.x / 16), 0.15, 1).toFixed(3));
         for (const el of pupils) el.style.transform = `translate(${eye.x.x}px,${eye.y.x}px)`;
       }
       if (fy > innerHeight) pack.style.visibility = 'hidden';
@@ -1161,12 +1302,12 @@ export function createPackStage(root, { audio, onInspectCard, onCardsPulled }) {
       if (c.phase === 'spread') {
         const a = reduce ? 1 : clamp((t - c.landAt - 0.2) / 0.5, 0, 1);
         if (a && (!handheld || c.up || a < 1)) {
-          const nx = clamp(ry / 24, -1, 1) * a;
-          const ny = clamp(rx / 24, -1, 1) * a;
+          const nxCard = clamp(ry / 24, -1, 1) * a;
+          const nyCard = clamp(rx / 24, -1, 1) * a;
           const st = c.face.style;
-          st.setProperty('--px', (50 + nx * 50).toFixed(1));
-          st.setProperty('--py', (50 - ny * 50).toFixed(1));
-          st.setProperty('--hyp', Math.min(1, Math.hypot(nx, ny)).toFixed(3));
+          st.setProperty('--px', (50 + nxCard * 50).toFixed(1));
+          st.setProperty('--py', (50 - nyCard * 50).toFixed(1));
+          st.setProperty('--hyp', Math.min(1, Math.hypot(nxCard, nyCard)).toFixed(3));
         }
       }
     }
@@ -1177,7 +1318,7 @@ export function createPackStage(root, { audio, onInspectCard, onCardsPulled }) {
       if (viaKey) again.focus();
     }
 
-    // Confetti canvas pass
+    // ---------- FOREGROUND FX CANVAS (Confetti + Shockwave Rings + Streaking Sparks) ----------
     if (fxUsed) {
       fxc.setTransform(1, 0, 0, 1, 0, 0);
       fxc.clearRect(0, 0, fx.width, fx.height);
@@ -1187,6 +1328,64 @@ export function createPackStage(root, { audio, onInspectCard, onCardsPulled }) {
     const ox = innerWidth / 2;
     const oy = innerHeight * 0.4;
     const R = Math.PI / 180;
+
+    // 1. Shockwave rings
+    rings = rings.filter((r) => {
+      r.life += dt;
+      if (r.life >= r.maxLife) return false;
+      const u = r.life / r.maxLife;
+      const easeOut = 1 - (1 - u) ** 3;
+      const curR = (r.r + (r.maxR - r.r) * easeOut) * D;
+      const alpha = (1 - u) ** 1.6 * 0.82;
+      fxc.setTransform(1, 0, 0, 1, 0, 0);
+      fxc.save();
+      fxc.globalAlpha = alpha;
+      fxc.strokeStyle = r.col;
+      fxc.lineWidth = Math.max(1.5, (1 - u) * 7 * D);
+      fxc.beginPath();
+      fxc.arc(r.x * D, r.y * D, curR, 0, Math.PI * 2);
+      fxc.stroke();
+      fxc.restore();
+      fxUsed = true;
+      return true;
+    });
+
+    // 2. Live tearing sparks & UR/SP landing star flares
+    sparks = sparks.filter((sp) => {
+      sp.life += dt;
+      if (sp.life >= sp.maxLife) return false;
+      sp.vy += 980 * dt;
+      sp.vx *= 1 - Math.min(0.4, dt * 1.8);
+      sp.x += sp.vx * dt;
+      sp.y += sp.vy * dt;
+      const u = 1 - sp.life / sp.maxLife;
+      fxc.setTransform(1, 0, 0, 1, 0, 0);
+      fxc.save();
+      fxc.globalAlpha = u;
+      if (sp.star) {
+        const sc = (0.7 + u * 0.8) * D * 1.1;
+        fxc.translate(sp.x * D, sp.y * D);
+        fxc.scale(sc, sc);
+        fxc.fillStyle = sp.col;
+        fxc.fill(BIT[2]);
+      } else {
+        const spd = Math.hypot(sp.vx, sp.vy) || 1;
+        const dx = (sp.vx / spd) * sp.len * u * D;
+        const dy = (sp.vy / spd) * sp.len * u * D;
+        fxc.strokeStyle = sp.col;
+        fxc.lineWidth = Math.max(1.2, 2.4 * u * D);
+        fxc.lineCap = 'round';
+        fxc.beginPath();
+        fxc.moveTo(sp.x * D, sp.y * D);
+        fxc.lineTo(sp.x * D - dx, sp.y * D - dy);
+        fxc.stroke();
+      }
+      fxc.restore();
+      fxUsed = true;
+      return true;
+    });
+
+    // 3. Tumbling 3D foil confetti
     bits = bits.filter((b) => {
       if (b.age === undefined || (b.age += dt) < 0) return true;
       if (b.inside) {
@@ -1234,8 +1433,8 @@ export function createPackStage(root, { audio, onInspectCard, onCardsPulled }) {
     });
 
     calm =
-      (state === 'spread' && !bits.length && !cards.some((c) => c.up || t < c.landAt + 1)) ||
-      (state === 'idle' && !drag && !tear.p.x);
+      (state === 'spread' && !bits.length && !sparks.length && !rings.length && !cards.some((c) => c.up || t < c.landAt + 1)) ||
+      (state === 'idle' && !drag && !tear.p.x && !sparks.length);
     rafId = requestAnimationFrame(frame);
   }
 

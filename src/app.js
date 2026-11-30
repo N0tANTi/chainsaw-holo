@@ -46,6 +46,7 @@ const galleryStage = createGalleryStage(galleryView, {
 
 const packStage = createPackStage(packView, {
   audio,
+  getCollectedSet: () => collected,
   onCardsPulled: (pulledCards) => {
     for (const c of pulledCards) collected.add(c.id);
     saveCollection();

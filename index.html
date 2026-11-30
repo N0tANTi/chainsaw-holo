@@ -40,6 +40,7 @@
 
   <!-- VIEW 1: Pochita Foil Booster Pack Tearing & 5-Card Spread -->
   <main class="pack-stage" id="pack-view">
+    <canvas class="pack-bg" id="pack-bg" aria-hidden="true"></canvas>
     <i class="ground" id="ground"></i>
     <div class="scene" id="scene">
       <div class="flow" id="flow" aria-hidden="true">
@@ -47,14 +48,46 @@
       </div>
       <div class="pack" id="pack">
         <div class="skin front" aria-hidden="true">
-          <span class="tag">PULL CORD ⟶</span>
+          <i class="pack-holo"></i>
+          <i class="pack-grid"></i>
+          <span class="tear-strip-bar">
+            <i class="notch l"></i>
+            <span class="tag">PULL CORD ⟶</span>
+            <i class="notch r"></i>
+          </span>
           <span class="lips"><i class="lip"></i></span>
-          <b class="mark">CSM</b>
-          <span class="series">POCHITA</span>
-          <span class="submark">HOLO SERIES 01</span>
+
+          <div class="pack-head">
+            <div class="brand-lock">
+              <b class="mark">CSM</b>
+              <i class="hazard"></i>
+            </div>
+            <div class="edition-meta">
+              <span class="series">POCHITA</span>
+              <span class="pack-code">01 // S01</span>
+            </div>
+          </div>
+
+          <svg class="pack-seal" viewBox="0 0 220 220" aria-hidden="true">
+            <circle cx="110" cy="110" r="98" fill="none" stroke="currentColor" stroke-width="1.2" stroke-dasharray="4 5" opacity="0.45"/>
+            <circle cx="110" cy="110" r="84" fill="none" stroke="currentColor" stroke-width="2" opacity="0.34"/>
+            <circle cx="110" cy="110" r="76" fill="currentColor" opacity="0.09"/>
+            <path d="M110 4 L114 14 L106 14 Z M216 110 L206 114 L206 106 Z M110 216 L106 206 L114 206 Z M4 110 L14 106 L14 114 Z" fill="currentColor" opacity="0.65"/>
+          </svg>
+
           <div class="orb"></div>
-          <span class="foot l">PUBLIC SAFETY</span>
-          <span class="foot r">5 HOLO CARDS</span>
+
+          <div class="pack-specs">
+            <div class="spec-rule"></div>
+            <div class="spec-row">
+              <span class="spec-chip">PUBLIC SAFETY DIV.4</span>
+              <span class="spec-stars">◆ ★ ◆</span>
+            </div>
+            <div class="spec-bottom">
+              <span class="foot l">1 UR / SP GUARANTEED</span>
+              <span class="foot r">5 HOLO CARDS</span>
+            </div>
+          </div>
         </div>
         <div class="skin back" aria-hidden="true">
           <i class="fin"></i>
@@ -70,7 +103,7 @@
 
     <div class="pack-bottom-ui">
       <button class="again" id="again" type="button" hidden>再开一包</button>
-      <div class="pack-hint" id="pack-hint">沿卡包顶部横向拖动撕开锡纸，或直接点击一键开包</div>
+      <div class="pack-hint" id="pack-hint">沿顶部撕口横向拖动撕开锡纸，或直接点击一键开包</div>
     </div>
     <p class="sr" id="live" aria-live="polite"></p>
   </main>

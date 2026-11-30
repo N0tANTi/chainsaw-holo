@@ -7,9 +7,11 @@
   --text: #f5efec;
   --muted: rgba(245, 239, 236, 0.58);
 
-  --pack: #e84c14;
-  --stage-glow: #3a1208;
-  --stage-accent: #e84c14;
+  --pack: #e24812;
+  --pack-deep: #541204;
+  --pack-accent: #ffd052;
+  --stage-glow: #421406;
+  --stage-accent: #e24812;
   --ease-out: cubic-bezier(.23, 1, .32, 1);
   --spring: linear(0,0.055,0.193,0.378,0.577,0.767,0.93,1.056,1.142,1.19,1.205,1.195,1.167,1.13,1.089,1.05,1.016,0.99,0.972,0.961,0.958,0.96,0.965,0.973,0.981,0.989,0.996,1.002,1.006,1.008,1);
 
@@ -206,10 +208,16 @@ i {
   user-select: none;
   -webkit-user-select: none;
   -webkit-touch-callout: none;
-  background:
-    radial-gradient(62% 52% at 50% 44%, var(--stage-glow), transparent 72%),
-    radial-gradient(120% 95% at 50% 38%, #160c10, #090507 58%, #040204);
-  transition: background 0.6s ease;
+  background: #050305;
+}
+
+.pack-bg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  pointer-events: none;
 }
 
 .scene {
@@ -257,7 +265,7 @@ i {
   filter: blur(8px);
 }
 
-/* Pouch foil skin */
+/* Pouch foil skin — upgraded Japanese metallic booster pack craftsmanship */
 .skin {
   position: absolute;
   inset: 0;
@@ -266,14 +274,38 @@ i {
   --tooth: calc(var(--pw) / 26);
   background:
     var(--shade, none) 0 0/100% 100%,
-    linear-gradient(90deg, transparent 90%, rgb(0 0 0 / .24) 97.6%) 0 50%/100% calc(100% - 2 * var(--crimp)) no-repeat,
-    repeating-linear-gradient(90deg, rgb(0 0 0 / .24) 0 1px, rgb(255 255 255 / .12) 1px 2px, transparent 2px 5px) 0 0/100% var(--crimp) no-repeat,
-    repeating-linear-gradient(90deg, rgb(0 0 0 / .24) 0 1px, rgb(255 255 255 / .12) 1px 2px, transparent 2px 5px) 0 100%/100% var(--crimp) no-repeat,
-    linear-gradient(155deg, color-mix(in srgb, var(--pack), #fff 10%), var(--pack) 45%, color-mix(in srgb, var(--pack), #000 28%));
+    linear-gradient(90deg, rgb(255 255 255 / .12) 0%, transparent 10%, transparent 88%, rgb(0 0 0 / .30) 97.6%) 0 50%/100% calc(100% - 2 * var(--crimp)) no-repeat,
+    repeating-linear-gradient(90deg, rgb(0 0 0 / .28) 0 1px, rgb(255 255 255 / .16) 1px 2px, transparent 2px 4.5px) 0 0/100% var(--crimp) no-repeat,
+    repeating-linear-gradient(90deg, rgb(0 0 0 / .28) 0 1px, rgb(255 255 255 / .16) 1px 2px, transparent 2px 4.5px) 0 100%/100% var(--crimp) no-repeat,
+    linear-gradient(158deg, color-mix(in srgb, var(--pack), #fff 14%) 0%, var(--pack) 40%, var(--pack-deep, #2a0a06) 100%);
   mask:
     conic-gradient(from 135deg at 50% 0, #0000, #000 1deg 89deg, #0000 90deg) 0 0/var(--tooth) calc(var(--tooth) / 2) repeat-x,
     url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'><path d='M0 0H100V5.6C100 8 97.6 7.6 97.6 10V90C97.6 92.4 100 92 100 94.4V100H0V94.4C0 92 2.4 92.4 2.4 90V10C2.4 7.6 0 8 0 5.6Z'/></svg>") 0 50%/100% calc(100% - var(--tooth)) no-repeat,
     conic-gradient(from -45deg at 50% 100%, #0000, #000 1deg 89deg, #0000 90deg) 0 100%/var(--tooth) calc(var(--tooth) / 2) repeat-x;
+}
+
+/* Live tilt-reactive holographic foil sheen + subtle geometric micro-grid printed on the pouch */
+.pack-holo,
+.pack-grid {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.pack-holo {
+  background:
+    linear-gradient(118deg, transparent 22%, rgb(255 255 255 / .34) 44%, color-mix(in srgb, var(--pack-accent, #ffd052) 45%, #fff) 50%, rgb(255 255 255 / .22) 56%, transparent 78%) calc((100 - var(--hx, 50)) * 1%) calc(var(--hy, 50) * 1%) / 260% 220%,
+    var(--rainbow) calc(var(--hx, 50) * 1%) calc(var(--hy, 50) * 1%) / 380% 380%;
+  mix-blend-mode: soft-light;
+  opacity: calc(.22 + var(--hh, .25) * .42);
+}
+
+.pack-grid {
+  inset: var(--crimp) 4%;
+  background:
+    repeating-linear-gradient(0deg, rgb(255 255 255 / .04) 0 1px, transparent 1px 14px),
+    repeating-linear-gradient(90deg, rgb(255 255 255 / .04) 0 1px, transparent 1px 14px);
+  mask: radial-gradient(70% 62% at 50% 52%, #000 35%, transparent 92%);
 }
 
 .skin.back {
@@ -328,63 +360,163 @@ i {
   transform: translateZ(-6px);
 }
 
-/* Pack print typography */
-.tag {
+/* Pack print typography & industrial collector graphic layout */
+.tear-strip-bar {
   position: absolute;
-  left: 9%;
-  top: calc(var(--crimp) + .9%);
-  font: 700 calc(var(--pw) * .028)/1 "Consolas", system-ui, monospace;
-  letter-spacing: .16em;
+  left: 3.4%;
+  right: 3.4%;
+  top: calc(var(--crimp) + .6%);
+  height: 4%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px dashed rgb(255 255 255 / .34);
+}
+
+.tear-strip-bar .notch {
+  width: 0;
+  height: 0;
+  border-top: calc(var(--pw) * .018) solid transparent;
+  border-bottom: calc(var(--pw) * .018) solid transparent;
+}
+
+.tear-strip-bar .notch.l {
+  border-left: calc(var(--pw) * .026) solid var(--pack-accent, #ffd052);
+}
+
+.tear-strip-bar .notch.r {
+  border-right: calc(var(--pw) * .026) solid var(--pack-accent, #ffd052);
+}
+
+.tag {
+  position: static;
+  margin-left: 5%;
+  margin-right: auto;
+  font: 700 calc(var(--pw) * .027)/1 "Consolas", system-ui, monospace;
+  letter-spacing: .18em;
   text-transform: uppercase;
-  color: rgb(255 255 255 / .8);
+  color: color-mix(in srgb, var(--pack-accent, #ffd052) 55%, #fff);
+  text-shadow: 0 1px 4px rgb(0 0 0 / .4);
+}
+
+.pack-head {
+  position: absolute;
+  left: 8.5%;
+  right: 8.5%;
+  top: 13.8%;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+}
+
+.brand-lock {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--pw) * .016);
 }
 
 .mark {
-  position: absolute;
-  left: 9%;
-  top: 14.5%;
-  font: 900 calc(var(--pw) * .165)/1 system-ui, -apple-system, sans-serif;
-  letter-spacing: -.04em;
+  position: static;
+  font: 900 calc(var(--pw) * .168)/.92 system-ui, -apple-system, sans-serif;
+  letter-spacing: -.045em;
   color: #fff;
-  text-shadow: 0 2px 10px rgb(0 0 0 / .25);
+  text-shadow: 0 3px 14px rgb(0 0 0 / .36);
+}
+
+.hazard {
+  display: block;
+  width: calc(var(--pw) * .30);
+  height: calc(var(--pw) * .018);
+  border-radius: 2px;
+  background: repeating-linear-gradient(-55deg, var(--pack-accent, #ffd052) 0 4px, rgb(0 0 0 / .42) 4px 8px);
+  opacity: .9;
+}
+
+.edition-meta {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: calc(var(--pw) * .014);
+  margin-top: calc(var(--pw) * .012);
 }
 
 .series {
-  position: absolute;
-  right: 9%;
-  top: 16.5%;
-  font: 700 calc(var(--pw) * .036)/1 "Consolas", system-ui, monospace;
+  position: static;
+  padding: calc(var(--pw) * .012) calc(var(--pw) * .026);
+  border-radius: 4px;
+  background: rgb(0 0 0 / .32);
+  border: 1px solid color-mix(in srgb, var(--pack-accent, #ffd052) 55%, transparent);
+  font: 800 calc(var(--pw) * .036)/1 "Consolas", system-ui, monospace;
   letter-spacing: .16em;
   text-transform: uppercase;
-  color: rgb(255 255 255 / .86);
+  color: color-mix(in srgb, var(--pack-accent, #ffd052) 60%, #fff);
 }
 
-.submark {
+.pack-code {
+  font: 700 calc(var(--pw) * .024)/1 "Consolas", monospace;
+  letter-spacing: .16em;
+  color: rgb(255 255 255 / .64);
+}
+
+/* Concentric metallic medallion printed behind Pochita */
+.pack-seal {
   position: absolute;
-  right: 9%;
-  top: 20.6%;
-  font: 600 calc(var(--pw) * .024)/1 "Consolas", monospace;
+  left: 9%;
+  width: 82%;
+  top: 29.5%;
+  aspect-ratio: 1;
+  color: color-mix(in srgb, var(--pack-accent, #ffd052) 72%, #fff);
+  pointer-events: none;
+}
+
+/* Structured Japanese TCG lower specs strip */
+.pack-specs {
+  position: absolute;
+  left: 8.5%;
+  right: 8.5%;
+  bottom: calc(var(--crimp) + 2.8%);
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--pw) * .018);
+}
+
+.spec-rule {
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgb(255 255 255 / .45) 18%, rgb(255 255 255 / .45) 82%, transparent);
+}
+
+.spec-row,
+.spec-bottom {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.spec-chip {
+  font: 700 calc(var(--pw) * .025)/1 "Consolas", monospace;
   letter-spacing: .14em;
-  color: rgb(255 255 255 / .56);
+  color: rgb(255 255 255 / .68);
+}
+
+.spec-stars {
+  font: 700 calc(var(--pw) * .026)/1 system-ui, sans-serif;
+  letter-spacing: .14em;
+  color: var(--pack-accent, #ffd052);
 }
 
 .foot {
-  position: absolute;
-  bottom: calc(var(--crimp) + 3.4%);
-  font: 600 calc(var(--pw) * .032)/1 "Consolas", system-ui, monospace;
-  letter-spacing: .08em;
-  color: rgb(255 255 255 / .78);
+  position: static;
+  font: 700 calc(var(--pw) * .028)/1 "Consolas", system-ui, monospace;
+  letter-spacing: .09em;
+  color: rgb(255 255 255 / .88);
 }
-
-.foot.l { left: 9%; }
-.foot.r { right: 9%; }
 
 /* Pochita Mascot on Pack Front */
 .orb {
   position: absolute;
-  left: 9%;
-  width: 82%;
-  top: 28%;
+  left: 11%;
+  width: 78%;
+  top: 30%;
   aspect-ratio: 1;
   transition: scale .35s var(--spring);
 }
@@ -499,6 +631,7 @@ i {
 }
 
 .mark.sm {
+  position: absolute;
   left: 0;
   right: 0;
   top: 20%;
@@ -654,11 +787,42 @@ i {
   box-shadow: 0 28px 46px -14px rgb(0 0 0 / .72);
 }
 
+.card.out.tier-ur .slab:nth-child(3),
+.card.out.tier-sp .slab:nth-child(3) {
+  box-shadow:
+    0 28px 48px -14px rgb(0 0 0 / .78),
+    0 0 26px -4px color-mix(in srgb, var(--card-accent, #ff4230) 44%, transparent);
+}
+
 .card.tier-ur.glad .slab:nth-child(3),
 .card.tier-sp.glad .slab:nth-child(3) {
   box-shadow:
-    0 28px 50px -12px rgb(0 0 0 / .8),
-    0 0 36px -4px color-mix(in srgb, var(--card-accent, #ff4230) 58%, transparent);
+    0 28px 54px -10px rgb(0 0 0 / .85),
+    0 0 46px -2px color-mix(in srgb, var(--card-accent, #ff4230) 72%, transparent);
+}
+
+/* First-time pull `NEW` gold collector badge */
+.new-badge {
+  position: absolute;
+  top: 5.2%;
+  right: 6%;
+  z-index: 6;
+  padding: 3px 7px;
+  border-radius: 4px;
+  background: linear-gradient(135deg, #ffe27a, #ff9924);
+  color: #1f0e02;
+  font: 900 10px/1 "Consolas", system-ui, monospace;
+  letter-spacing: .12em;
+  box-shadow: 0 3px 12px rgb(255 153 36 / .65);
+  pointer-events: none;
+  opacity: 0;
+  transform: scale(0.75);
+  transition: opacity .35s ease .15s, transform .4s var(--spring) .15s;
+}
+
+.card.out .new-badge {
+  opacity: 1;
+  transform: scale(1);
 }
 
 .face {
@@ -854,6 +1018,12 @@ i {
   inset: 0;
   z-index: 25;
   background: #050204;
+  animation: viewFadeIn 0.28s var(--ease-out);
+}
+
+@keyframes viewFadeIn {
+  from { opacity: 0; transform: scale(0.985); }
+  to   { opacity: 1; transform: scale(1); }
 }
 
 .gl-stage {
